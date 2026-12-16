@@ -23,7 +23,7 @@ defmodule MDExCore.MixProject do
     [
       licenses: ["Apache-2.0"],
       links: %{GitHub: @source_url, MDEx: "https://hex.pm/packages/mdex"},
-      files: ~w(lib priv mix.exs README.md LICENSE)
+      files: ~w(lib priv mix.exs README.md LICENSE NOTICE)
     ]
   end
 
