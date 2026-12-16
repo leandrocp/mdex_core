@@ -189,7 +189,7 @@ defmodule MDEx.Document.Access do
   def struct_match?(_, _), do: false
 
   @doc false
-  @spec modulefy!(atom() | integer() | MDEx.Parser.md_node() | (MDEx.Parser.md_node() -> boolean())) :: module()
+  @spec modulefy!(atom()) :: module()
   def modulefy!(nil = _selector), do: raise(%MDEx.InvalidSelector{selector: nil})
 
   def modulefy!(selector) when is_atom(selector) do

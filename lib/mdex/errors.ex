@@ -8,9 +8,7 @@ defmodule MDEx.InvalidInputError do
 
   defexception [:found]
 
-  @type t() :: %__MODULE__{
-          found: String.t() | MDEx.Parser.document() | MDEx.Parser.md_node() | [MDEx.Parser.md_node()] | nil
-        }
+  @type t() :: %__MODULE__{found: term()}
 
   @spec message(t()) :: String.t()
   def message(%__MODULE__{found: found}) do
@@ -24,7 +22,7 @@ defmodule MDEx.InvalidInputError do
     """
   end
 
-  @spec reason(String.t() | MDEx.Parser.document() | MDEx.Parser.md_node() | [MDEx.Parser.md_node()] | nil) :: String.t()
+  @spec reason(term()) :: String.t()
   defp reason(found) when is_binary(found) do
     if String.valid?(found), do: reason(nil), else: "Markdown is not valid UTF-8"
   end
@@ -41,7 +39,10 @@ defmodule MDEx.DecodeError do
 
   defexception [:document, :error]
 
-  @type t() :: %__MODULE__{document: MDEx.Parser.document() | nil, error: Exception.t() | nil}
+  @type t() :: %__MODULE__{
+          document: map() | nil,
+          error: Exception.t() | {:custom_converter_error, term()} | nil
+        }
 
   @spec message(t()) :: String.t()
   def message(%__MODULE__{document: document, error: error}) when is_nil(error) do
@@ -79,9 +80,7 @@ defmodule MDEx.InvalidSelector do
 
   defexception [:selector]
 
-  @type t() :: %__MODULE__{
-          selector: atom() | integer() | MDEx.Parser.md_node() | (MDEx.Parser.md_node() -> boolean())
-        }
+  @type t() :: %__MODULE__{selector: atom()}
 
   @spec message(t()) :: String.t()
   def message(%__MODULE__{selector: selector}) do

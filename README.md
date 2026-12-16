@@ -1,6 +1,6 @@
 # MDExCore
 
-The contract between [MDEx](https://github.com/leandrocp/mdex) and the Markdown parsers that run it.
+The contract between [MDEx](https://github.com/leandrocp/mdex) and the Markdown parsers used by MDEx.
 
 MDExCore holds:
 
