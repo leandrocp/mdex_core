@@ -9,7 +9,7 @@ defmodule MDExCore.MixProject do
       app: :mdex_core,
       version: @version,
       elixir: "~> 1.15",
-      deps: [{:nimble_options, "~> 1.0"}],
+      deps: deps(),
       description: "The MDEx parser behaviour, node structs, exceptions and options contract",
       package: package(),
       source_url: @source_url
@@ -23,6 +23,12 @@ defmodule MDExCore.MixProject do
       licenses: ["Apache-2.0"],
       links: %{GitHub: @source_url, MDEx: "https://hex.pm/packages/mdex"},
       files: ~w(lib priv mix.exs README.md LICENSE)
+    ]
+  end
+
+  defp deps do
+    [
+      {:nimble_options, "~> 1.0"}
     ]
   end
 end
