@@ -12,15 +12,15 @@ defmodule MDEx.Parser do
   application, so a third-party parser always needs the key. When the
   application installs two first-party parsers, MDEx uses the default one,
   prints a warning at its first call, and the key selects one. With no parser,
-  the first call raises an error. MDEx reads the key on every call, so
-  `config/runtime.exs` can set it.
+  the first call raises an error.
 
-  `use MDEx, parser: MyParser` selects the parser for one module: its `~MD`
-  sigils and the `MDEx` functions it defines, such as `new/1` and `to_html/2`.
+  The key belongs in `config/config.exs` or a file it imports, never in
+  `config/runtime.exs`. MDEx reads it at compile time, and a different value
+  at runtime raises an error.
 
   The `~MD` sigil calls the parser when its module compiles, so a library that
-  uses `~MD` lists the first-party parsers as optional dependencies, or its own
-  parser as a dependency.
+  uses `~MD` lists the first-party parsers as optional dependencies, and a
+  third-party parser as an optional dependency too.
 
   A parser package adds `mdex_core` to its dependencies and defines a module
   with `@behaviour MDEx.Parser` that implements every callback below. It
