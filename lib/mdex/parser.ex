@@ -9,8 +9,10 @@ defmodule MDEx.Parser do
       config :mdex, parser: MyParser
 
   Without the key, MDEx uses the first-party parser installed by the
-  application, so a third-party parser always needs the key. MDEx reads the key
-  when it compiles, so `config/runtime.exs` can't set it.
+  application, so a third-party parser always needs the key. When the
+  application installs two first-party parsers, MDEx prints a warning when it
+  compiles, and the key selects one. MDEx reads the key when it compiles, so
+  `config/runtime.exs` can't set it.
 
   MDEx calls the parser only at runtime, and the `~MD` sigil calls it when the
   application compiles, so the parser must be a dependency of the application.
