@@ -12,7 +12,7 @@ defmodule MDExCore.MixProject do
       deps: deps(),
       description: "The MDEx parser behaviour, node structs, exceptions and options contract",
       package: package(),
-      aliases: aliases(),
+      docs: docs(),
       source_url: @source_url
     ]
   end
@@ -23,35 +23,35 @@ defmodule MDExCore.MixProject do
     [
       licenses: ["Apache-2.0"],
       links: %{GitHub: @source_url, MDEx: "https://hex.pm/packages/mdex"},
-      files: ~w(lib priv mix.exs docs.exs README.md LICENSE)
+      files: ~w(lib priv mix.exs README.md LICENSE)
     ]
   end
 
   defp deps do
     [
-      {:nimble_options, "~> 1.0"}
+      {:nimble_options, "~> 1.0"},
+      {:ex_doc, ">= 0.0.0", only: :dev, runtime: false}
     ]
   end
 
-  defp aliases do
+  defp docs do
     [
-      docs: &build_docs/1
+      main: "readme",
+      source_ref: "main",
+      extras: ["README.md"],
+      groups_for_modules: [
+        Contract: [MDEx.Parser],
+        Exceptions: [
+          MDEx.InvalidInputError,
+          MDEx.DecodeError,
+          MDEx.InvalidSelector,
+          MDEx.ParseTimeExceededError,
+          MDEx.ParseMemoryExceededError,
+          MDEx.SyntaxHighlightError,
+          MDEx.UnsupportedOptionError
+        ],
+        Nodes: ~r/^MDEx\./
+      ]
     ]
-  end
-
-  @spec build_docs([String.t()]) :: {Collectable.t(), non_neg_integer()}
-  defp build_docs(_) do
-    Mix.Task.run("compile")
-    ex_doc = Path.join(Mix.path_for(:escripts), "ex_doc")
-
-    if not File.exists?(ex_doc) do
-      raise "cannot build docs because the ex_doc escript is not installed, " <>
-              "make sure to run `mix escript.install hex ex_doc` before"
-    end
-
-    args = ["MDExCore", @version, Mix.Project.compile_path()]
-    opts = ~w[--main readme --source-ref main --source-url #{@source_url} --config docs.exs]
-
-    System.cmd(ex_doc, args ++ opts)
   end
 end
