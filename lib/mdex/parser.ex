@@ -32,9 +32,16 @@ defmodule MDEx.Parser do
       @external_resource @options_path
   """
 
-  @typedoc "A node of a document: one of the `MDEx` node structs."
+  @typedoc """
+  A node of a document: one of the `MDEx` node structs, or a nested
+  `t:document/0`, such as an `MDEx.Document` returned by a
+  `MDEx.traverse_and_update/2` callback. A parser renders the children of a
+  nested document in place of it, as children of its parent, and
+  `c:document_to_xml/2` writes it as a nested `<document>` element.
+  """
   @type md_node ::
-          MDEx.FrontMatter.t()
+          document()
+          | MDEx.FrontMatter.t()
           | MDEx.BlockQuote.t()
           | MDEx.List.t()
           | MDEx.ListItem.t()
