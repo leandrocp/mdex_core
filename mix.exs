@@ -1,0 +1,28 @@
+defmodule MDExCore.MixProject do
+  use Mix.Project
+
+  @source_url "https://github.com/leandrocp/mdex_core"
+  @version "0.1.0-dev"
+
+  def project do
+    [
+      app: :mdex_core,
+      version: @version,
+      elixir: "~> 1.15",
+      deps: [{:nimble_options, "~> 1.0"}],
+      description: "The MDEx parser behaviour, node structs, exceptions and options contract",
+      package: package(),
+      source_url: @source_url
+    ]
+  end
+
+  def application, do: [extra_applications: []]
+
+  defp package do
+    [
+      licenses: ["Apache-2.0"],
+      links: %{GitHub: @source_url, MDEx: "https://hex.pm/packages/mdex"},
+      files: ~w(lib priv mix.exs README.md LICENSE)
+    ]
+  end
+end
