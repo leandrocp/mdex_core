@@ -4,8 +4,7 @@ defmodule MDEx.Parser do
   renders and sanitizes Markdown.
 
   An application adds `mdex` and a parser package to its dependencies, then
-  sets the parser in `config/config.exs`. Without the key, MDEx uses
-  mdex_native:
+  sets the parser in `config/config.exs`:
 
       config :mdex, parser: MyParser
 
