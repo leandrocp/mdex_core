@@ -1,0 +1,14 @@
+# mdex_core Agent Guidelines
+
+mdex_core is the contract shared by MDEx, mdex_native and mdex_pure: the `MDEx.Parser` behaviour, the `MDEx.*` node structs with their `Access` and `Enumerable` implementations, the exceptions and `priv/options.exs`. A change here is a change in all four packages.
+
+- No useless or stupid comments. Ideally we should have NO comments, as they are usually used to justify workarounds or are useless.
+- Every function, public and private, has a detailed `@spec`. Use precise types and `@type`/`@typep` definitions, not `term()` or `any()`: the types help the compiler, especially on the latest Elixir.
+- Support Elixir `~> 1.15`. `mix compile --warnings-as-errors` and `mix format --check-formatted` pass on Elixir 1.15 and on the latest Elixir.
+- The only dependency is `nimble_options`. Never add MDEx, mdex_native, mdex_pure or any other parser as a dependency, and name no parser in code or docs except `mdex_native`, the default of MDEx.
+- mdex_core holds data and the contract, not parsing or rendering. Code that only MDEx or only one parser needs stays in that package.
+- Keep every module under its `MDEx.` name, so code that matches `%MDEx.Heading{}` or rescues `MDEx.DecodeError` does not change.
+- A node struct change must stay in step with the parsers: mdex_native encodes and decodes each node in `native/mdex_native_nif/src/types/document.rs` with `#[module = "MDEx.X"]`, and mdex_pure builds each node in its parser and renderers. Update `MDEx.Parser.md_node/0` when a node is added or removed.
+- `priv/options.exs` is the options contract: the type, default and description of each `extension`, `parse`, `render` and `budget` option. MDEx builds its schemas from it, and each parser builds its `Options` module from it with `Application.app_dir(:mdex_core, "priv/options.exs")`. A new option also needs its field in mdex_native's `native/mdex_native_nif/src/types/options.rs`.
+- A new callback, a new option, a changed node field or a changed exception field is a breaking change for every parser and needs a new minor version. Before releasing it, run the MDEx suite on mdex_native and on mdex_pure with this checkout through `MDEX_CORE_PATH`.
+- An exception returned by a parser is one of the types in `MDEx.Parser.markdown_error/0` and `MDEx.Parser.document_error/0`. Keep each `message/1` stable, because applications match on it in logs and tests.
