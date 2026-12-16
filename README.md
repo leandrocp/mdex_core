@@ -11,7 +11,7 @@ MDExCore holds:
 
 ## Installation
 
-An application adds `mdex` and a parser package to its dependencies, then sets the parser in `config/config.exs`:
+An application adds `mdex` and a parser package to its dependencies. MDEx uses the first-party parser installed by the application, and `config/config.exs` selects a third-party parser:
 
 ```elixir
 config :mdex, parser: MyParser

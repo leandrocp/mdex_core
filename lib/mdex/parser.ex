@@ -3,16 +3,19 @@ defmodule MDEx.Parser do
   The behaviour of a Markdown parser for MDEx: the package that parses,
   renders and sanitizes Markdown.
 
-  An application adds `mdex` and a parser package to its dependencies, then
-  sets the parser in `config/config.exs`:
+  An application adds `mdex` and a parser package to its dependencies.
+  `config :mdex, parser:` in `config/config.exs` selects the parser:
 
       config :mdex, parser: MyParser
 
-  MDEx reads the key when it compiles, so `config/runtime.exs` can't set it.
+  Without the key, MDEx uses the first-party parser installed by the
+  application, so a third-party parser always needs the key. MDEx reads the key
+  when it compiles, so `config/runtime.exs` can't set it.
+
   MDEx calls the parser only at runtime, and the `~MD` sigil calls it when the
   application compiles, so the parser must be a dependency of the application.
-  A library that depends on `mdex` and uses `~MD` must also list the parser as
-  its dependency.
+  With a third-party parser, a library that depends on `mdex` and uses `~MD`
+  must also list the parser as its dependency.
 
   A parser package adds `mdex_core` to its dependencies and defines a module
   with `@behaviour MDEx.Parser` that implements every callback below. It
