@@ -11,8 +11,8 @@ defmodule MDEx.Parser do
   MDEx reads the key when it compiles, so `config/runtime.exs` can't set it.
   MDEx calls the parser only at runtime, and the `~MD` sigil calls it when the
   application compiles, so the parser must be a dependency of the application.
-  A library that depends on `mdex` and uses `~MD` with the HTML modifier must
-  also list the parser as its dependency.
+  A library that depends on `mdex` and uses `~MD` must also list the parser as
+  its dependency.
 
   A parser package adds `mdex_core` to its dependencies and defines a module
   with `@behaviour MDEx.Parser` that implements every callback below. It
@@ -33,11 +33,14 @@ defmodule MDEx.Parser do
   """
 
   @typedoc """
-  A node of a document: one of the `MDEx` node structs, or a nested
-  `t:document/0`, such as an `MDEx.Document` returned by a
-  `MDEx.traverse_and_update/2` callback. A parser renders the children of a
-  nested document in place of it, as children of its parent, and
-  `c:document_to_xml/2` writes it as a nested `<document>` element.
+  A node of a document: one of the `MDEx` node structs, or a nested document,
+  such as an `MDEx.Document` returned by a `MDEx.traverse_and_update/2`
+  callback. A nested document is a map with `__struct__: MDEx.Document`,
+  `:nodes` and `:sourcepos`. It stays a container node:
+  `c:document_to_html/2` and `c:document_to_commonmark/2` write no markup for
+  the node itself and render its children, and `c:document_to_xml/2` writes it
+  as a nested `<document>` element. Any other map that is not a node struct
+  returns `MDEx.DecodeError`.
   """
   @type md_node ::
           document()
