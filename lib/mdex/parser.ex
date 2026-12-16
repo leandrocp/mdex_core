@@ -1,19 +1,22 @@
 defmodule MDEx.Parser do
   @moduledoc """
   The behaviour of a Markdown parser for MDEx: the package that parses,
-  renders and sanitizes Markdown. MDEx uses mdex_native unless the
-  application sets another parser in `config/config.exs`:
+  renders and sanitizes Markdown.
+
+  An application adds `mdex` and a parser package to its dependencies, then
+  sets the parser in `config/config.exs`. Without the key, MDEx uses
+  mdex_native:
 
       config :mdex, parser: MyParser
 
   MDEx reads the key when it compiles, so `config/runtime.exs` can't set it.
-  The parser must be a dependency of the application: MDEx calls it only at
-  runtime, and the `~MD` sigil calls it when the application compiles.
+  MDEx calls the parser only at runtime, and the `~MD` sigil calls it when the
+  application compiles, so the parser must be a dependency of the application.
 
-  A parser defines a module with `@behaviour MDEx.Parser`, implements every
-  callback below and depends only on `mdex_core`. It builds and reads the
-  `MDEx` node structs, such as `MDEx.Heading`, and returns the `MDEx`
-  exceptions in `t:markdown_error/0` and `t:document_error/0`. MDEx returns the
+  A parser package adds `mdex_core` to its dependencies and defines a module
+  with `@behaviour MDEx.Parser` that implements every callback below. It
+  builds and reads the `MDEx` node structs, such as `MDEx.Heading`, and returns
+  the `MDEx` exceptions in `t:markdown_error/0` and `t:document_error/0`. MDEx returns the
   exception from its non-bang functions and raises it from the bang functions,
   and it fills in the `:document` of a `MDEx.DecodeError`.
 
@@ -89,7 +92,7 @@ defmodule MDEx.Parser do
           | MDEx.HeexInline.t()
 
   @typedoc """
-  A value a caller keeps on its own document root, such as the `:options`,
+  A value that a caller keeps on its own document root, such as the `:options`,
   `:buffer`, `:steps` and `:private` of `MDEx.Document`. A parser ignores it.
   """
   @type root_field :: module() | boolean() | keyword() | [String.t()] | [{atom(), function()}] | map()
@@ -112,7 +115,7 @@ defmodule MDEx.Parser do
   @type options :: struct()
 
   @typedoc """
-  The options MDEx passes to `c:validate_options/1`. The `extension`, `parse`
+  The options that MDEx passes to `c:validate_options/1`. The `extension`, `parse`
   and `render` keyword lists hold the keys of `priv/options.exs`.
   """
   @type options_input :: [
@@ -127,8 +130,8 @@ defmodule MDEx.Parser do
   @typedoc """
   An error from a callback that takes Markdown: `MDEx.InvalidInputError` for
   Markdown that is not valid UTF-8, with the Markdown in `:found`, a parse over
-  its `:budget`, a failed syntax highlighter, or an option the parser does not
-  have.
+  its `:budget`, a failed syntax highlighter, or an option that the parser does
+  not have.
   """
   @type markdown_error ::
           MDEx.InvalidInputError.t()
@@ -139,8 +142,8 @@ defmodule MDEx.Parser do
 
   @typedoc """
   An error from a callback that takes a document: `MDEx.DecodeError` for a
-  document the parser cannot decode, a failed syntax highlighter, or an option
-  the parser does not have.
+  document that the parser cannot decode, a failed syntax highlighter, or an
+  option that the parser does not have.
   """
   @type document_error ::
           MDEx.DecodeError.t()
@@ -149,7 +152,7 @@ defmodule MDEx.Parser do
           | MDEx.SyntaxHighlightError.t()
           | MDEx.UnsupportedOptionError.t()
 
-  @typedoc "The options `MDEx.safe_html/2` passes to `c:safe_html/2`."
+  @typedoc "The options that `MDEx.safe_html/2` passes to `c:safe_html/2`."
   @type safe_html_options :: [
           sanitize: {:custom, map()} | nil,
           escape_content: boolean(),
@@ -180,7 +183,7 @@ defmodule MDEx.Parser do
   @doc "Renders a document as CommonMark."
   @callback document_to_commonmark(document(), options()) :: {:ok, String.t()} | {:error, document_error()}
 
-  @doc "Turns heading text into the anchor `MDEx.anchorize/1` returns."
+  @doc "Turns heading text into the anchor that `MDEx.anchorize/1` returns."
   @callback anchorize(text :: String.t()) :: String.t()
 
   @doc """

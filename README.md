@@ -1,24 +1,23 @@
 # MDExCore
 
-The contract between [MDEx](https://github.com/leandrocp/mdex) and the Markdown parsers it runs on.
+The contract between [MDEx](https://github.com/leandrocp/mdex) and the Markdown parsers that run it.
 
 MDExCore holds:
 
-- `MDEx.Parser`, the behaviour a parser implements
+- `MDEx.Parser`, the behaviour implemented by a parser
 - the node structs, such as `MDEx.Heading` and `MDEx.Text`, with `Access` and `Enumerable` on each node
-- the exceptions a parser returns, such as `MDEx.InvalidInputError` and `MDEx.DecodeError`
-- `priv/options.exs`, the `extension`, `parse` and `render` options every parser accepts
+- the exceptions returned by a parser, such as `MDEx.InvalidInputError` and `MDEx.DecodeError`
+- `priv/options.exs`, the `extension`, `parse` and `render` options accepted by every parser
 
-Applications use MDEx and don't add MDExCore themselves. A parser depends on MDExCore only, and an
-application selects it in `config/config.exs`:
+## Installation
+
+An application adds `mdex` and a parser package to its dependencies, then sets the parser in `config/config.exs`:
 
 ```elixir
 config :mdex, parser: MyParser
 ```
 
-## Installation
-
-Add `mdex_core` to the dependencies of the parser in `mix.exs`:
+A parser package adds `mdex_core` to its dependencies and implements `MDEx.Parser`:
 
 ```elixir
 def deps do
