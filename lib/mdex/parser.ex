@@ -20,7 +20,10 @@ defmodule MDEx.Parser do
   `~MD` sigils compile before Mix reads `config/runtime.exs`, so they use the
   installed first-party parser. An application with `~MD` sets the key in
   `config/config.exs`; when `config/runtime.exs` sets a different value, its
-  release stops at start with Elixir's error for a compile-time value.
+  release stops at start with Elixir's error for a compile-time value. Under
+  `mix run`, `mix phx.server` or `mix test`, the same two files give no error:
+  `~MD` sigils use the value from `config/config.exs`, and function calls use
+  the value from `config/runtime.exs`.
 
   The `~MD` sigil calls the parser when its module compiles, so a library that
   uses `~MD` lists the first-party parsers as optional dependencies, and a
