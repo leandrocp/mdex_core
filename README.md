@@ -30,6 +30,8 @@ def deps do
 end
 ```
 
+mdex_core needs MDEx 0.16.0 or later in the same application. MDEx 0.15 defines the same modules, so `mix release` stops with `Duplicated modules`.
+
 ## License
 
 Apache License 2.0. See [LICENSE](https://github.com/leandrocp/mdex_core/blob/main/LICENSE).
