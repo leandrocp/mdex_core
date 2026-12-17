@@ -25,15 +25,17 @@ defmodule MDEx.InvalidInputErrorTest do
     assert error.found == binary_part(found, 0, 64)
   end
 
-  test "a non-string input becomes its inspected text, at most 64 bytes" do
-    assert %InvalidInputError{found: "nil"} = error = InvalidInputError.exception(reason: :invalid_type, found: nil)
+  test "a non-string input stays in :found, and the message shows at most 64 bytes of it" do
+    assert %InvalidInputError{found: nil} = error = InvalidInputError.exception(reason: :invalid_type, found: nil)
     assert Exception.message(error) == "expected either a Markdown string or a MDEx.Document struct, got: nil"
 
     map = Map.new(1..1000, &{&1, String.duplicate("x", 4096)})
     error = InvalidInputError.exception(reason: :invalid_type, found: map)
+    "expected either a Markdown string or a MDEx.Document struct, got: " <> shown = Exception.message(error)
 
-    assert byte_size(error.found) <= 64
-    assert String.starts_with?(error.found, "%{")
+    assert error.found == map
+    assert byte_size(shown) <= 64
+    assert String.starts_with?(shown, "%{")
   end
 
   test "each reason has a one-line message" do
@@ -50,14 +52,15 @@ defmodule MDEx.InvalidInputErrorTest do
   test "a struct inside the input shows as a map, on one line" do
     error = InvalidInputError.exception(reason: :invalid_type, found: {:ok, ~D[2026-12-17]})
 
-    assert String.starts_with?(error.found, "{:ok, %{")
-    assert error.found =~ "__struct__: Date"
+    assert error.found == {:ok, ~D[2026-12-17]}
+    assert Exception.message(error) =~ "got: {:ok, %{"
+    assert Exception.message(error) =~ "__struct__: Date"
     refute Exception.message(error) =~ "\n"
   end
 
   test "raise builds the error through exception/1" do
     error = assert_raise InvalidInputError, fn -> raise InvalidInputError, reason: :invalid_type, found: {:a, :b} end
 
-    assert error.found == "{:a, :b}"
+    assert error.found == {:a, :b}
   end
 end

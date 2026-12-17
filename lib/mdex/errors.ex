@@ -9,11 +9,11 @@ defmodule MDEx.InvalidInputError do
       struct or a node of one.
     * `:invalid_fragment` - the Markdown does not parse into a single fragment.
 
-  `:found` holds at most the first 64 bytes of the input, so a large
-  document doesn't end up in the message or in logs. For `:invalid_utf8` and
-  `:invalid_fragment` it keeps the first bytes of the Markdown, without a
-  character cut in half. For `:invalid_type` it keeps the first bytes of the
-  `inspect/2` text of the input, where structs show as maps.
+  For `:invalid_utf8` and `:invalid_fragment`, `:found` holds at most the
+  first 64 bytes of the Markdown, without a character cut in half, so a large
+  document doesn't end up in the message or in logs. For `:invalid_type`,
+  `:found` is the input itself, such as `nil`, and the message shows at most
+  the first 64 bytes of its `inspect/2` text, where structs show as maps.
   """
 
   @limit 64
@@ -22,7 +22,7 @@ defmodule MDEx.InvalidInputError do
 
   @type reason() :: :invalid_utf8 | :invalid_type | :invalid_fragment
 
-  @type t() :: %__MODULE__{reason: reason(), found: binary()}
+  @type t() :: %__MODULE__{reason: reason(), found: input()}
 
   @type input() ::
           binary()
@@ -46,9 +46,13 @@ defmodule MDEx.InvalidInputError do
     %__MODULE__{reason: reason, found: limit(reason, found)}
   end
 
-  @spec limit(reason(), input()) :: binary()
-  defp limit(reason, found) when reason != :invalid_type and is_binary(found), do: limit(found)
-  defp limit(_reason, found), do: found |> inspect(limit: 5, printable_limit: @limit, structs: false) |> limit()
+  @spec limit(reason(), input()) :: input()
+  defp limit(:invalid_type, found), do: found
+  defp limit(_reason, found) when is_binary(found), do: limit(found)
+  defp limit(_reason, found), do: inspected(found)
+
+  @spec inspected(input()) :: binary()
+  defp inspected(found), do: found |> inspect(limit: 5, printable_limit: @limit, structs: false) |> limit()
 
   @spec limit(binary()) :: binary()
   defp limit(found) when is_binary(found) and byte_size(found) <= @limit, do: :binary.copy(found)
@@ -68,7 +72,7 @@ defmodule MDEx.InvalidInputError do
     do: "Markdown is not valid UTF-8, starts with: #{inspect(found)}"
 
   def message(%__MODULE__{reason: :invalid_type, found: found}),
-    do: "expected either a Markdown string or a MDEx.Document struct, got: #{found}"
+    do: "expected either a Markdown string or a MDEx.Document struct, got: #{inspected(found)}"
 
   def message(%__MODULE__{reason: :invalid_fragment, found: found}),
     do: "Markdown does not parse into a single fragment, starts with: #{inspect(found)}"
