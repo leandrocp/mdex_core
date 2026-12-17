@@ -14,9 +14,13 @@ defmodule MDEx.Parser do
   prints a warning at its first call, and the key selects one. With no parser,
   the first call raises an error.
 
-  The key belongs in `config/config.exs` or a file it imports, never in
-  `config/runtime.exs`. MDEx reads it at compile time, and a different value
-  at runtime raises an error.
+  Set the key in `config/config.exs` or a file it imports. Function calls and
+  `~MD` sigils use it, and Mix compiles the sigils again when it changes. A key
+  set only in `config/runtime.exs` changes the parser of function calls, but
+  `~MD` sigils compile before Mix reads `config/runtime.exs`, so they use the
+  installed first-party parser. An application with `~MD` sets the key in
+  `config/config.exs`; when `config/runtime.exs` sets a different value, its
+  release stops at start with Elixir's error for a compile-time value.
 
   The `~MD` sigil calls the parser when its module compiles, so a library that
   uses `~MD` lists the first-party parsers as optional dependencies, and a
