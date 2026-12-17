@@ -2,32 +2,76 @@ defmodule MDEx.InvalidInputError do
   @moduledoc """
   Given input is invalid.
 
-  Usually this means that the input is not a string or a MDEx.Document struct,
-  or that the Markdown is not valid UTF-8.
+  `:reason` says why:
+
+    * `:invalid_utf8` - the Markdown is not valid UTF-8.
+    * `:invalid_type` - the input is not a Markdown string, a `MDEx.Document`
+      struct or a node of one.
+    * `:invalid_fragment` - the Markdown does not parse into a single fragment.
+
+  `:found` holds at most the first 64 bytes of the input, so a large
+  document doesn't end up in the message or in logs. For `:invalid_utf8` and
+  `:invalid_fragment` it keeps the first bytes of the Markdown, without a
+  character cut in half. For `:invalid_type` it keeps the first bytes of the
+  `inspect/2` text of the input.
   """
 
-  defexception [:found]
+  @limit 64
 
-  @type t() :: %__MODULE__{found: term()}
+  defexception [:reason, :found]
 
+  @type reason() :: :invalid_utf8 | :invalid_type | :invalid_fragment
+
+  @type t() :: %__MODULE__{reason: reason(), found: binary()}
+
+  @type input() ::
+          binary()
+          | bitstring()
+          | atom()
+          | number()
+          | list()
+          | tuple()
+          | map()
+          | pid()
+          | port()
+          | reference()
+          | fun()
+
+  @impl true
+  @spec exception(reason: reason(), found: input()) :: t()
+  def exception(options) do
+    reason = Keyword.fetch!(options, :reason)
+    found = Keyword.fetch!(options, :found)
+
+    %__MODULE__{reason: reason, found: limit(reason, found)}
+  end
+
+  @spec limit(reason(), input()) :: binary()
+  defp limit(reason, found) when reason != :invalid_type and is_binary(found), do: limit(found)
+  defp limit(_reason, found), do: found |> inspect(limit: 5, printable_limit: @limit) |> limit()
+
+  @spec limit(binary()) :: binary()
+  defp limit(found) when is_binary(found) and byte_size(found) <= @limit, do: :binary.copy(found)
+
+  defp limit(found) when is_binary(found) do
+    prefix = binary_part(found, 0, @limit)
+
+    case :unicode.characters_to_binary(prefix) do
+      {:incomplete, complete, _rest} -> :binary.copy(complete)
+      _valid_or_error -> :binary.copy(prefix)
+    end
+  end
+
+  @impl true
   @spec message(t()) :: String.t()
-  def message(%__MODULE__{found: found}) do
-    """
-    #{reason(found)}
+  def message(%__MODULE__{reason: :invalid_utf8, found: found}),
+    do: "Markdown is not valid UTF-8, starts with: #{inspect(found)}"
 
-    Got:
+  def message(%__MODULE__{reason: :invalid_type, found: found}),
+    do: "expected either a Markdown string or a MDEx.Document struct, got: #{found}"
 
-      #{inspect(found)}
-
-    """
-  end
-
-  @spec reason(term()) :: String.t()
-  defp reason(found) when is_binary(found) do
-    if String.valid?(found), do: reason(nil), else: "Markdown is not valid UTF-8"
-  end
-
-  defp reason(_found), do: "expected either a Markdown string or a MDEx.Document struct"
+  def message(%__MODULE__{reason: :invalid_fragment, found: found}),
+    do: "Markdown does not parse into a single fragment, starts with: #{inspect(found)}"
 end
 
 defmodule MDEx.DecodeError do

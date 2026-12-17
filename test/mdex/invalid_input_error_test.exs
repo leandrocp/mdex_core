@@ -1,0 +1,55 @@
+defmodule MDEx.InvalidInputErrorTest do
+  use ExUnit.Case, async: true
+
+  alias MDEx.InvalidInputError
+
+  test ":found keeps the first 64 bytes of a large document" do
+    document = String.duplicate("# Title\n\nSome text.\n\n", 500) <> <<255>>
+    error = InvalidInputError.exception(reason: :invalid_utf8, found: document)
+
+    assert error.found == binary_part(document, 0, 64)
+    assert Exception.message(error) == "Markdown is not valid UTF-8, starts with: #{inspect(binary_part(document, 0, 64))}"
+  end
+
+  test "a cut inside a multi-byte character drops that character" do
+    error = InvalidInputError.exception(reason: :invalid_utf8, found: String.duplicate("a", 63) <> "é" <> <<255>>)
+
+    assert error.found == String.duplicate("a", 63)
+    assert String.valid?(error.found)
+  end
+
+  test "an invalid first byte keeps the 64 bytes" do
+    found = <<255>> <> String.duplicate("é", 40)
+    error = InvalidInputError.exception(reason: :invalid_utf8, found: found)
+
+    assert error.found == binary_part(found, 0, 64)
+  end
+
+  test "a non-string input becomes its inspected text, at most 64 bytes" do
+    assert %InvalidInputError{found: "nil"} = error = InvalidInputError.exception(reason: :invalid_type, found: nil)
+    assert Exception.message(error) == "expected either a Markdown string or a MDEx.Document struct, got: nil"
+
+    map = Map.new(1..1000, &{&1, String.duplicate("x", 4096)})
+    error = InvalidInputError.exception(reason: :invalid_type, found: map)
+
+    assert byte_size(error.found) <= 64
+    assert String.starts_with?(error.found, "%{")
+  end
+
+  test "each reason has a one-line message" do
+    for reason <- [:invalid_utf8, :invalid_type, :invalid_fragment] do
+      message = Exception.message(InvalidInputError.exception(reason: reason, found: "a\n\nb" <> String.duplicate("c", 100)))
+
+      refute message =~ "\n", "#{reason}"
+    end
+
+    assert Exception.message(InvalidInputError.exception(reason: :invalid_fragment, found: "a\n\nb")) ==
+             ~s(Markdown does not parse into a single fragment, starts with: "a\\n\\nb")
+  end
+
+  test "raise builds the error through exception/1" do
+    error = assert_raise InvalidInputError, fn -> raise InvalidInputError, reason: :invalid_type, found: {:a, :b} end
+
+    assert error.found == "{:a, :b}"
+  end
+end

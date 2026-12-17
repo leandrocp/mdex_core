@@ -155,7 +155,8 @@ defmodule MDEx.Parser do
 
   @typedoc """
   An error from a callback that takes Markdown: `MDEx.InvalidInputError` for
-  Markdown that is not valid UTF-8, with the Markdown in `:found`, a parse over
+  Markdown that is not valid UTF-8, with `reason: :invalid_utf8` and the
+  first 64 bytes of the Markdown in `:found`, a parse over
   its `:budget`, a failed syntax highlighter, or an option not
   supported by the parser.
   """
