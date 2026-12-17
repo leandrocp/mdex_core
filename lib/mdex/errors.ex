@@ -13,7 +13,7 @@ defmodule MDEx.InvalidInputError do
   document doesn't end up in the message or in logs. For `:invalid_utf8` and
   `:invalid_fragment` it keeps the first bytes of the Markdown, without a
   character cut in half. For `:invalid_type` it keeps the first bytes of the
-  `inspect/2` text of the input.
+  `inspect/2` text of the input, where structs show as maps.
   """
 
   @limit 64
@@ -48,7 +48,7 @@ defmodule MDEx.InvalidInputError do
 
   @spec limit(reason(), input()) :: binary()
   defp limit(reason, found) when reason != :invalid_type and is_binary(found), do: limit(found)
-  defp limit(_reason, found), do: found |> inspect(limit: 5, printable_limit: @limit) |> limit()
+  defp limit(_reason, found), do: found |> inspect(limit: 5, printable_limit: @limit, structs: false) |> limit()
 
   @spec limit(binary()) :: binary()
   defp limit(found) when is_binary(found) and byte_size(found) <= @limit, do: :binary.copy(found)

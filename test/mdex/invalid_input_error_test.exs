@@ -47,6 +47,14 @@ defmodule MDEx.InvalidInputErrorTest do
              ~s(Markdown does not parse into a single fragment, starts with: "a\\n\\nb")
   end
 
+  test "a struct inside the input shows as a map, on one line" do
+    error = InvalidInputError.exception(reason: :invalid_type, found: {:ok, ~D[2026-12-17]})
+
+    assert String.starts_with?(error.found, "{:ok, %{")
+    assert error.found =~ "__struct__: Date"
+    refute Exception.message(error) =~ "\n"
+  end
+
   test "raise builds the error through exception/1" do
     error = assert_raise InvalidInputError, fn -> raise InvalidInputError, reason: :invalid_type, found: {:a, :b} end
 
