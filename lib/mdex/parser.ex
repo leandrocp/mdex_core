@@ -202,6 +202,12 @@ defmodule MDEx.Parser do
   @callback validate_options(options_input()) :: {:ok, options()} | {:error, NimbleOptions.ValidationError.t()}
 
   @doc """
+  Same as `c:validate_options/1` but returns the options struct, and raises the
+  `NimbleOptions.ValidationError` that `c:validate_options/1` returns.
+  """
+  @callback validate_options!(options_input()) :: options()
+
+  @doc """
   Parses Markdown into a `t:document/0` with only `:nodes` and `:sourcepos`.
 
   It returns `{:error, %NimbleOptions.ValidationError{}}` for invalid options and
@@ -210,6 +216,12 @@ defmodule MDEx.Parser do
   """
   @callback parse_document(markdown :: String.t(), options()) ::
               {:ok, document()} | {:error, NimbleOptions.ValidationError.t() | markdown_error()}
+
+  @doc """
+  Same as `c:parse_document/2` but returns the document, and raises the exception
+  that `c:parse_document/2` returns.
+  """
+  @callback parse_document!(markdown :: String.t(), options()) :: document()
 
   @doc """
   Renders Markdown, a document, a node or a non-empty list of nodes as HTML.
@@ -227,6 +239,11 @@ defmodule MDEx.Parser do
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error() | document_error()}
 
   @doc """
+  Same as `c:to_html/2` but returns the string, and raises the exception that `c:to_html/2` returns.
+  """
+  @callback to_html!(source :: String.t() | document() | fragment(), options()) :: String.t()
+
+  @doc """
   Renders Markdown, a document, a node or a non-empty list of nodes as CommonMark XML.
   A node or a list of nodes renders as a document that holds them.
 
@@ -242,6 +259,11 @@ defmodule MDEx.Parser do
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error() | document_error()}
 
   @doc """
+  Same as `c:to_xml/2` but returns the string, and raises the exception that `c:to_xml/2` returns.
+  """
+  @callback to_xml!(source :: String.t() | document() | fragment(), options()) :: String.t()
+
+  @doc """
   Renders a document, a node or a non-empty list of nodes as CommonMark.
   A node or a list of nodes renders as a document that holds them.
 
@@ -255,6 +277,12 @@ defmodule MDEx.Parser do
   """
   @callback to_markdown(document() | fragment(), options()) ::
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | document_error()}
+
+  @doc """
+  Same as `c:to_markdown/2` but returns the string, and raises the exception that
+  `c:to_markdown/2` returns.
+  """
+  @callback to_markdown!(document() | fragment(), options()) :: String.t()
 
   @doc "Turns heading text into the anchor returned by `MDEx.anchorize/1`."
   @callback anchorize(text :: String.t()) :: String.t()
