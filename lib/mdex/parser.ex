@@ -52,8 +52,8 @@ defmodule MDEx.Parser do
   such as an `MDEx.Document` returned by a `MDEx.traverse_and_update/2`
   callback. A nested document is a map with `__struct__: MDEx.Document`,
   `:nodes` and `:sourcepos`. It stays a container node:
-  `c:document_to_html/2` and `c:document_to_commonmark/2` write no markup for
-  the node itself and render its children, and `c:document_to_xml/2` writes it
+  `c:to_html/2` and `c:to_markdown/2` write no markup for
+  the node itself and render its children, and `c:to_xml/2` writes it
   as a nested `<document>` element. Any other map that is not a node struct
   returns `MDEx.DecodeError`.
   """
@@ -195,20 +195,16 @@ defmodule MDEx.Parser do
   @doc "Parses Markdown into a `t:document/0` with only `:nodes` and `:sourcepos`."
   @callback parse_document(markdown :: String.t(), options()) :: {:ok, document()} | {:error, markdown_error()}
 
-  @doc "Renders Markdown as HTML."
-  @callback markdown_to_html(markdown :: String.t(), options()) :: {:ok, String.t()} | {:error, markdown_error()}
+  @doc "Renders Markdown or a document as HTML."
+  @callback to_html(source :: String.t() | document(), options()) ::
+              {:ok, String.t()} | {:error, markdown_error() | document_error()}
 
-  @doc "Renders Markdown as CommonMark XML."
-  @callback markdown_to_xml(markdown :: String.t(), options()) :: {:ok, String.t()} | {:error, markdown_error()}
-
-  @doc "Renders a document as HTML."
-  @callback document_to_html(document(), options()) :: {:ok, String.t()} | {:error, document_error()}
-
-  @doc "Renders a document as CommonMark XML."
-  @callback document_to_xml(document(), options()) :: {:ok, String.t()} | {:error, document_error()}
+  @doc "Renders Markdown or a document as CommonMark XML."
+  @callback to_xml(source :: String.t() | document(), options()) ::
+              {:ok, String.t()} | {:error, markdown_error() | document_error()}
 
   @doc "Renders a document as CommonMark."
-  @callback document_to_commonmark(document(), options()) :: {:ok, String.t()} | {:error, document_error()}
+  @callback to_markdown(document(), options()) :: {:ok, String.t()} | {:error, document_error()}
 
   @doc "Turns heading text into the anchor returned by `MDEx.anchorize/1`."
   @callback anchorize(text :: String.t()) :: String.t()
