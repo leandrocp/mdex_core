@@ -118,6 +118,13 @@ defmodule MDEx.Parser do
           | MDEx.HeexInline.t()
 
   @typedoc """
+  A node, or a non-empty list of nodes, that `c:to_html/2`, `c:to_xml/2` and
+  `c:to_markdown/2` render as a document that holds them. `fragment?/1` tells
+  it apart from a document.
+  """
+  @type fragment :: md_node() | [md_node(), ...]
+
+  @typedoc """
   A value kept by a caller on its own document root, such as the `:options`,
   `:buffer`, `:steps` and `:private` of `MDEx.Document`. A parser ignores it.
   """
@@ -205,42 +212,48 @@ defmodule MDEx.Parser do
               {:ok, document()} | {:error, NimbleOptions.ValidationError.t() | markdown_error()}
 
   @doc """
-  Renders Markdown or a document as HTML.
+  Renders Markdown, a document, a node or a non-empty list of nodes as HTML.
+  A node or a list of nodes renders as a document that holds them.
 
   The result keeps no trailing line ending: when it ends in `>\\n`, that `\\n` is dropped,
   and otherwise every trailing `\\r\\n`, `\\n` and `\\r` is dropped. Trailing spaces stay.
 
   It returns `{:error, %NimbleOptions.ValidationError{}}` for invalid options and
-  `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is not a string or a document,
+  `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is none of these,
+  such as `[]` or a struct that is neither a node nor `MDEx.Document`,
   and raises for neither.
   """
-  @callback to_html(source :: String.t() | document(), options()) ::
+  @callback to_html(source :: String.t() | document() | fragment(), options()) ::
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error() | document_error()}
 
   @doc """
-  Renders Markdown or a document as CommonMark XML.
+  Renders Markdown, a document, a node or a non-empty list of nodes as CommonMark XML.
+  A node or a list of nodes renders as a document that holds them.
 
   The result keeps no trailing line ending: when it ends in `>\\n`, that `\\n` is dropped,
   and otherwise every trailing `\\r\\n`, `\\n` and `\\r` is dropped. Trailing spaces stay.
 
   It returns `{:error, %NimbleOptions.ValidationError{}}` for invalid options and
-  `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is not a string or a document,
+  `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is none of these,
+  such as `[]` or a struct that is neither a node nor `MDEx.Document`,
   and raises for neither.
   """
-  @callback to_xml(source :: String.t() | document(), options()) ::
+  @callback to_xml(source :: String.t() | document() | fragment(), options()) ::
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error() | document_error()}
 
   @doc """
-  Renders a document as CommonMark.
+  Renders a document, a node or a non-empty list of nodes as CommonMark.
+  A node or a list of nodes renders as a document that holds them.
 
   The result keeps no trailing line ending: when it ends in `>\\n`, that `\\n` is dropped,
   and otherwise every trailing `\\r\\n`, `\\n` and `\\r` is dropped. Trailing spaces stay.
 
   It returns `{:error, %NimbleOptions.ValidationError{}}` for invalid options and
-  `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is not a document,
+  `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is none of these,
+  such as Markdown, `[]` or a struct that is neither a node nor `MDEx.Document`,
   and raises for neither.
   """
-  @callback to_markdown(document(), options()) ::
+  @callback to_markdown(document() | fragment(), options()) ::
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | document_error()}
 
   @doc "Turns heading text into the anchor returned by `MDEx.anchorize/1`."
@@ -257,4 +270,90 @@ defmodule MDEx.Parser do
   sanitized string, and `escape: [curly_braces_in_code: true]` escapes `{` and `}` inside `<code>`.
   """
   @callback safe_html(html :: String.t(), safe_html_options()) :: String.t()
+
+  @node_modules [
+    MDEx.FrontMatter,
+    MDEx.BlockQuote,
+    MDEx.List,
+    MDEx.ListItem,
+    MDEx.DescriptionList,
+    MDEx.DescriptionItem,
+    MDEx.DescriptionTerm,
+    MDEx.DescriptionDetails,
+    MDEx.CodeBlock,
+    MDEx.HtmlBlock,
+    MDEx.Paragraph,
+    MDEx.Heading,
+    MDEx.ThematicBreak,
+    MDEx.FootnoteDefinition,
+    MDEx.FootnoteReference,
+    MDEx.Table,
+    MDEx.TableRow,
+    MDEx.TableCell,
+    MDEx.Text,
+    MDEx.TaskItem,
+    MDEx.SoftBreak,
+    MDEx.LineBreak,
+    MDEx.Code,
+    MDEx.HtmlInline,
+    MDEx.Raw,
+    MDEx.Emph,
+    MDEx.Strong,
+    MDEx.Strikethrough,
+    MDEx.Highlight,
+    MDEx.Insert,
+    MDEx.Superscript,
+    MDEx.Link,
+    MDEx.Image,
+    MDEx.ShortCode,
+    MDEx.Math,
+    MDEx.MultilineBlockQuote,
+    MDEx.Escaped,
+    MDEx.WikiLink,
+    MDEx.Underline,
+    MDEx.Subscript,
+    MDEx.SpoileredText,
+    MDEx.Subtext,
+    MDEx.EscapedTag,
+    MDEx.Alert,
+    MDEx.Callout,
+    MDEx.CalloutTitle,
+    MDEx.CommentInline,
+    MDEx.MultilineComment,
+    MDEx.BlockId,
+    MDEx.LinkReferenceDefinition,
+    MDEx.GridTable,
+    MDEx.GridTableRow,
+    MDEx.GridTableCell,
+    MDEx.MathBlock,
+    MDEx.BlockDirective,
+    MDEx.HeexBlock,
+    MDEx.HeexInline
+  ]
+
+  @doc """
+  Returns `true` for a node struct, such as `%MDEx.Heading{}`, or for a list
+  whose first element is one, and `false` for anything else, including a
+  document and `[]`.
+
+  A parser calls it to tell a `t:fragment/0` from a document.
+
+  ## Examples
+
+      iex> MDEx.Parser.fragment?(%MDEx.Heading{level: 1, nodes: [%MDEx.Text{literal: "Hi"}]})
+      true
+
+      iex> MDEx.Parser.fragment?([%MDEx.Text{literal: "a"}, %MDEx.Text{literal: "b"}])
+      true
+
+      iex> MDEx.Parser.fragment?(%{nodes: [], sourcepos: %MDEx.Sourcepos{}})
+      false
+
+      iex> MDEx.Parser.fragment?([])
+      false
+  """
+  @spec fragment?(fragment() | document() | MDEx.InvalidInputError.input()) :: boolean()
+  def fragment?([node | _nodes]), do: fragment?(node)
+  def fragment?(%module{}), do: module in @node_modules
+  def fragment?(_source), do: false
 end
