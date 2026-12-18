@@ -268,6 +268,8 @@ defmodule MDEx.Parser do
   @doc """
   Sanitizes and escapes HTML for `MDEx.safe_html/2`. `escape: [content: true]` escapes the whole
   sanitized string, and `escape: [curly_braces_in_code: true]` escapes `{` and `}` inside `<code>`.
+  An unknown option, at the top level or inside `:escape`, or options that are not a keyword list,
+  raise `NimbleOptions.ValidationError` with the key and message `MDEx.safe_html/2` raises.
   """
   @callback safe_html(html :: String.t(), safe_html_options()) :: String.t()
 
