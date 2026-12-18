@@ -156,7 +156,8 @@ defmodule MDEx.Parser do
   @typedoc """
   An error from a callback that takes Markdown: `MDEx.InvalidInputError` for
   Markdown that is not valid UTF-8, with `reason: :invalid_utf8` and the
-  first 64 bytes of the Markdown in `:found`, a parse over
+  first 64 bytes of the Markdown in `:found`, or for a source of the wrong
+  type, with `reason: :invalid_type` and the source in `:found`, a parse over
   its `:budget`, a failed syntax highlighter, or an option not
   supported by the parser.
   """
@@ -169,11 +170,13 @@ defmodule MDEx.Parser do
 
   @typedoc """
   An error from a callback that takes a document: `MDEx.DecodeError` for a
-  document that the parser cannot decode, a failed syntax highlighter, or an
-  option not supported by the parser.
+  document that the parser cannot decode, `MDEx.InvalidInputError` with
+  `reason: :invalid_type` for a source of the wrong type, a failed syntax
+  highlighter, or an option not supported by the parser.
   """
   @type document_error ::
           MDEx.DecodeError.t()
+          | MDEx.InvalidInputError.t()
           | MDEx.ParseTimeExceededError.t()
           | MDEx.ParseMemoryExceededError.t()
           | MDEx.SyntaxHighlightError.t()
@@ -191,34 +194,54 @@ defmodule MDEx.Parser do
   """
   @callback validate_options(options_input()) :: {:ok, options()} | {:error, NimbleOptions.ValidationError.t()}
 
-  @doc "Parses Markdown into a `t:document/0` with only `:nodes` and `:sourcepos`."
-  @callback parse_document(markdown :: String.t(), options()) :: {:ok, document()} | {:error, markdown_error()}
+  @doc """
+  Parses Markdown into a `t:document/0` with only `:nodes` and `:sourcepos`.
+
+  It returns `{:error, %NimbleOptions.ValidationError{}}` for invalid options and
+  `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is not a string,
+  and raises for neither.
+  """
+  @callback parse_document(markdown :: String.t(), options()) ::
+              {:ok, document()} | {:error, NimbleOptions.ValidationError.t() | markdown_error()}
 
   @doc """
   Renders Markdown or a document as HTML.
 
   The result keeps no trailing line ending: when it ends in `>\\n`, that `\\n` is dropped,
   and otherwise every trailing `\\r\\n`, `\\n` and `\\r` is dropped. Trailing spaces stay.
+
+  It returns `{:error, %NimbleOptions.ValidationError{}}` for invalid options and
+  `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is not a string or a document,
+  and raises for neither.
   """
   @callback to_html(source :: String.t() | document(), options()) ::
-              {:ok, String.t()} | {:error, markdown_error() | document_error()}
+              {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error() | document_error()}
 
   @doc """
   Renders Markdown or a document as CommonMark XML.
 
   The result keeps no trailing line ending: when it ends in `>\\n`, that `\\n` is dropped,
   and otherwise every trailing `\\r\\n`, `\\n` and `\\r` is dropped. Trailing spaces stay.
+
+  It returns `{:error, %NimbleOptions.ValidationError{}}` for invalid options and
+  `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is not a string or a document,
+  and raises for neither.
   """
   @callback to_xml(source :: String.t() | document(), options()) ::
-              {:ok, String.t()} | {:error, markdown_error() | document_error()}
+              {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error() | document_error()}
 
   @doc """
   Renders a document as CommonMark.
 
   The result keeps no trailing line ending: when it ends in `>\\n`, that `\\n` is dropped,
   and otherwise every trailing `\\r\\n`, `\\n` and `\\r` is dropped. Trailing spaces stay.
+
+  It returns `{:error, %NimbleOptions.ValidationError{}}` for invalid options and
+  `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is not a document,
+  and raises for neither.
   """
-  @callback to_markdown(document(), options()) :: {:ok, String.t()} | {:error, document_error()}
+  @callback to_markdown(document(), options()) ::
+              {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | document_error()}
 
   @doc "Turns heading text into the anchor returned by `MDEx.anchorize/1`."
   @callback anchorize(text :: String.t()) :: String.t()
