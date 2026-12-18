@@ -182,8 +182,7 @@ defmodule MDEx.Parser do
   @typedoc "The options passed by `MDEx.safe_html/2` to `c:safe_html/2`."
   @type safe_html_options :: [
           sanitize: {:custom, map()} | nil,
-          escape_content: boolean(),
-          escape_curly_braces_in_code: boolean()
+          escape: [content: boolean(), curly_braces_in_code: boolean()]
         ]
 
   @doc """
@@ -215,6 +214,9 @@ defmodule MDEx.Parser do
   """
   @callback dangerous_url?(url :: String.t()) :: boolean()
 
-  @doc "Sanitizes and escapes HTML for `MDEx.safe_html/2`."
+  @doc """
+  Sanitizes and escapes HTML for `MDEx.safe_html/2`. `escape: [content: true]` escapes the whole
+  sanitized string, and `escape: [curly_braces_in_code: true]` escapes `{` and `}` inside `<code>`.
+  """
   @callback safe_html(html :: String.t(), safe_html_options()) :: String.t()
 end
