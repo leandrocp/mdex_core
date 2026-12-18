@@ -194,15 +194,30 @@ defmodule MDEx.Parser do
   @doc "Parses Markdown into a `t:document/0` with only `:nodes` and `:sourcepos`."
   @callback parse_document(markdown :: String.t(), options()) :: {:ok, document()} | {:error, markdown_error()}
 
-  @doc "Renders Markdown or a document as HTML."
+  @doc """
+  Renders Markdown or a document as HTML.
+
+  The result keeps no trailing line ending: when it ends in `>\\n`, that `\\n` is dropped,
+  and otherwise every trailing `\\r\\n`, `\\n` and `\\r` is dropped. Trailing spaces stay.
+  """
   @callback to_html(source :: String.t() | document(), options()) ::
               {:ok, String.t()} | {:error, markdown_error() | document_error()}
 
-  @doc "Renders Markdown or a document as CommonMark XML."
+  @doc """
+  Renders Markdown or a document as CommonMark XML.
+
+  The result keeps no trailing line ending: when it ends in `>\\n`, that `\\n` is dropped,
+  and otherwise every trailing `\\r\\n`, `\\n` and `\\r` is dropped. Trailing spaces stay.
+  """
   @callback to_xml(source :: String.t() | document(), options()) ::
               {:ok, String.t()} | {:error, markdown_error() | document_error()}
 
-  @doc "Renders a document as CommonMark."
+  @doc """
+  Renders a document as CommonMark.
+
+  The result keeps no trailing line ending: when it ends in `>\\n`, that `\\n` is dropped,
+  and otherwise every trailing `\\r\\n`, `\\n` and `\\r` is dropped. Trailing spaces stay.
+  """
   @callback to_markdown(document(), options()) :: {:ok, String.t()} | {:error, document_error()}
 
   @doc "Turns heading text into the anchor returned by `MDEx.anchorize/1`."
