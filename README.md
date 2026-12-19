@@ -11,6 +11,7 @@ MDExCore holds:
 - the node structs, such as `MDEx.Heading` and `MDEx.Text`, with `Access` and `Enumerable` on each node
 - the exceptions returned by a parser, such as `MDEx.InvalidInputError` and `MDEx.DecodeError`
 - `priv/options.exs`, the `extension`, `parse` and `render` options accepted by every parser
+- `MDEx.Options`, the options struct built from `priv/options.exs`, which MDEx and every parser accept
 
 ## Installation
 

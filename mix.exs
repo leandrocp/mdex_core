@@ -30,6 +30,7 @@ defmodule MDExCore.MixProject do
   defp deps do
     [
       {:nimble_options, "~> 1.0"},
+      {:stream_data, "~> 1.0", only: :test},
       {:ex_doc, ">= 0.0.0", only: :dev, runtime: false}
     ]
   end
@@ -40,7 +41,7 @@ defmodule MDExCore.MixProject do
       source_ref: "main",
       extras: ["README.md"],
       groups_for_modules: [
-        Contract: [MDEx.Parser],
+        Contract: [MDEx.Parser, MDEx.Options],
         Exceptions: [
           MDEx.InvalidInputError,
           MDEx.DecodeError,

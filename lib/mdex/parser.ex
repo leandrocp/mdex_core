@@ -40,11 +40,9 @@ defmodule MDEx.Parser do
   `t:document/0`. MDEx passes its `MDEx.Document` struct, and the parser reads
   only those two keys.
 
-  The parser builds its options struct from the `extension`, `parse` and
-  `render` groups in `priv/options.exs` of `mdex_core`:
-
-      @options_path Application.app_dir(:mdex_core, "priv/options.exs")
-      @external_resource @options_path
+  The options are an `MDEx.Options` struct. `c:validate_options/1` returns it,
+  usually through `MDEx.Options.validate/1`, and a parser can add its own
+  checks there.
   """
 
   @typedoc """
@@ -142,10 +140,10 @@ defmodule MDEx.Parser do
         }
 
   @typedoc """
-  The parser's own options struct, which `c:validate_options/1` returns.
-  MDEx validates the options once and passes this struct to the other callbacks.
+  The options struct, which `c:validate_options/1` returns. MDEx validates
+  the options once and passes this struct to the other callbacks.
   """
-  @type options :: struct()
+  @type options :: MDEx.Options.t()
 
   @typedoc """
   The options passed by MDEx to `c:validate_options/1`. The `extension`, `parse`
@@ -196,7 +194,7 @@ defmodule MDEx.Parser do
         ]
 
   @doc """
-  Validates the options and returns the parser's options struct, or a
+  Validates the options and returns an `MDEx.Options` struct, or a
   `NimbleOptions.ValidationError` for an unknown key or a wrong value.
   """
   @callback validate_options(options_input()) :: {:ok, options()} | {:error, NimbleOptions.ValidationError.t()}
