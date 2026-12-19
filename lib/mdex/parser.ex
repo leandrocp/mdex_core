@@ -284,12 +284,16 @@ defmodule MDEx.Parser do
   """
   @callback to_markdown!(document() | fragment(), options()) :: String.t()
 
-  @doc "Turns heading text into the anchor returned by `MDEx.anchorize/1`."
+  @doc """
+  Turns heading text into the anchor returned by `MDEx.anchorize/1`. Returns an
+  anchor for every binary, including one that is not valid UTF-8.
+  """
   @callback anchorize(text :: String.t()) :: String.t()
 
   @doc """
   Returns `true` for a URL, such as `javascript:alert(1)`, that MDEx leaves out
-  of Delta and Slack output unless `render: [unsafe: true]` is set.
+  of Delta and Slack output unless `render: [unsafe: true]` is set. Returns a
+  boolean for every binary, including one that is not valid UTF-8.
   """
   @callback dangerous_url?(url :: String.t()) :: boolean()
 
