@@ -1,21 +1,3 @@
-# The comrak options every parser package of MDEx accepts: `extension`, `parse`,
-# `render` and `budget`, each a keyword list of `name: [type: type, default: value, doc: description]`.
-#
-# The types are:
-#
-#   * `:boolean`
-#   * `:string`, a UTF-8 string, or `nil`
-#   * `{:enum, atoms}`, one of the atoms
-#   * `{:integer, first..last}`, an integer in the range, or `nil` when the default is `nil`
-#
-# A description that names a node writes it as `MDEx.Node`; a parser package
-# replaces the `MDEx.` prefix with the namespace of its own nodes.
-#
-# `cases` lists options and what validating them returns: `:ok`, or
-# `{:error, keys_path, key}` with the `keys_path` and `key` of the
-# `NimbleOptions.ValidationError`. Every parser package runs them in its suite.
-#
-# MDEx owns this file. A parser package keeps a copy, updated from MDEx by a Mix task.
 %{
   extension: [
     strikethrough: [

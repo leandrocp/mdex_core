@@ -1,6 +1,5 @@
 defmodule MDEx.Document.Traversal do
   @moduledoc false
-  # traverse_and_update/{2,3} based on https://github.com/philss/floki/blob/96955f925d62989b6f0bfaf09ce6505e67e04fbb/lib/floki/traversal.ex
 
   @typep tree :: MDEx.Parser.document() | MDEx.Parser.md_node()
 
