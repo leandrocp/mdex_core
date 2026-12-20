@@ -49,6 +49,15 @@ defmodule MDEx.OptionsTest do
     assert_raise NimbleOptions.ValidationError, Exception.message(error), fn -> Options.validate!(extension: [tabel: true]) end
   end
 
+  test "a struct of another module is refused by its module name" do
+    message = "expected a keyword list, a map with atom keys or a %MDEx.Options{} struct, got a %URI{} struct"
+
+    assert {:error, %NimbleOptions.ValidationError{keys_path: [], value: URI, message: ^message}} =
+             Options.validate(%URI{host: "secret.example"})
+
+    assert_raise NimbleOptions.ValidationError, message, fn -> Options.validate!(%URI{}) end
+  end
+
   property "validate/1 returns what NimbleOptions.validate/2 alone returns over schema/0 for keyword lists" do
     check all(options <- options(false), max_runs: 2_000) do
       assert {options, result(Options.validate(options))} == {options, result(nimble(options))}

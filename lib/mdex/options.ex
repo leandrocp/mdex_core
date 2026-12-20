@@ -161,6 +161,15 @@ defmodule MDEx.Options do
   @spec validate(input()) :: {:ok, t()} | {:error, NimbleOptions.ValidationError.t()}
   def validate(%__MODULE__{} = options), do: {:ok, options}
 
+  def validate(%module{}) do
+    {:error,
+     %NimbleOptions.ValidationError{
+       keys_path: [],
+       value: module,
+       message: "expected a keyword list, a map with atom keys or a %MDEx.Options{} struct, got a %#{inspect(module)}{} struct"
+     }}
+  end
+
   def validate(options) when is_list(options) or is_map(options) do
     case put_all(pairs(options), %__MODULE__{}) do
       {:ok, validated} -> {:ok, validated}
