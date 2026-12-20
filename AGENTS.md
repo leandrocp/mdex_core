@@ -4,6 +4,7 @@ mdex_core is the contract shared by MDEx, mdex_native and mdex_pure: the `MDEx.P
 
 - No useless or stupid comments. Ideally we should have NO comments, as they are usually used to justify workarounds or are useless.
 - Every function, public and private, has a detailed `@spec`. Use precise types and `@type`/`@typep` definitions, not `term()` or `any()`: the types help the compiler, especially on the latest Elixir.
+- A deprecated function says so only through `@deprecated "Use X instead."` on the function, so every caller gets a compile warning. Never write a deprecation note for a function in a `@moduledoc`, a `@doc`, a `@typedoc` or the README. Only a whole deprecated module keeps `@moduledoc deprecated:`, because Elixir has no `@deprecated` for modules.
 - Support Elixir `~> 1.16`. `mix compile --warnings-as-errors` and `mix format --check-formatted` pass on Elixir 1.16 and on the latest Elixir.
 - The only runtime dependency is `nimble_options`. Never add MDEx, mdex_native, mdex_pure or any other parser as a dependency, and name no parser in code or docs.
 - mdex_core holds data and the contract, not parsing or rendering. Code that only MDEx or only one parser needs stays in that package.
