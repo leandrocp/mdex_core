@@ -8,6 +8,12 @@ defmodule MDEx.InvalidInputErrorTest do
     error = InvalidInputError.exception(reason: :invalid_utf8, found: document)
 
     assert error.found == binary_part(document, 0, 64)
+  end
+
+  test "the :invalid_utf8 message shows the first 64 bytes of a large document" do
+    document = String.duplicate("# Title\n\nSome text.\n\n", 500) <> <<255>>
+    error = InvalidInputError.exception(reason: :invalid_utf8, found: document)
+
     assert Exception.message(error) == "Markdown is not valid UTF-8, starts with: #{inspect(binary_part(document, 0, 64))}"
   end
 
@@ -25,15 +31,26 @@ defmodule MDEx.InvalidInputErrorTest do
     assert error.found == binary_part(found, 0, 64)
   end
 
-  test "a non-string input stays in :found, and the message shows at most 64 bytes of it" do
-    assert %InvalidInputError{found: nil} = error = InvalidInputError.exception(reason: :invalid_type, found: nil)
-    assert Exception.message(error) == "expected either a Markdown string or a MDEx.Document struct, got: nil"
+  test "a non-string input stays whole in :found" do
+    assert %InvalidInputError{found: nil} = InvalidInputError.exception(reason: :invalid_type, found: nil)
 
+    map = Map.new(1..1000, &{&1, String.duplicate("x", 4096)})
+    error = InvalidInputError.exception(reason: :invalid_type, found: map)
+
+    assert error.found == map
+  end
+
+  test "the :invalid_type message shows a small input in full" do
+    error = InvalidInputError.exception(reason: :invalid_type, found: nil)
+
+    assert Exception.message(error) == "expected either a Markdown string or a MDEx.Document struct, got: nil"
+  end
+
+  test "the :invalid_type message shows at most the first 64 bytes of a large input" do
     map = Map.new(1..1000, &{&1, String.duplicate("x", 4096)})
     error = InvalidInputError.exception(reason: :invalid_type, found: map)
     "expected either a Markdown string or a MDEx.Document struct, got: " <> shown = Exception.message(error)
 
-    assert error.found == map
     assert byte_size(shown) <= 64
     assert String.starts_with?(shown, "%{")
   end
@@ -44,17 +61,29 @@ defmodule MDEx.InvalidInputErrorTest do
 
       refute message =~ "\n", "#{reason}"
     end
+  end
 
+  test "the :invalid_fragment message shows the start of the input" do
     assert Exception.message(InvalidInputError.exception(reason: :invalid_fragment, found: "a\n\nb")) ==
              ~s(Markdown does not parse into a single fragment, starts with: "a\\n\\nb")
   end
 
-  test "a struct inside the input shows as a map, on one line" do
+  test "a struct inside the input stays in :found" do
     error = InvalidInputError.exception(reason: :invalid_type, found: {:ok, ~D[2026-12-17]})
 
     assert error.found == {:ok, ~D[2026-12-17]}
+  end
+
+  test "a struct inside the input shows as a map in the message" do
+    error = InvalidInputError.exception(reason: :invalid_type, found: {:ok, ~D[2026-12-17]})
+
     assert Exception.message(error) =~ "got: {:ok, %{"
     assert Exception.message(error) =~ "__struct__: Date"
+  end
+
+  test "the message for a struct inside the input is on one line" do
+    error = InvalidInputError.exception(reason: :invalid_type, found: {:ok, ~D[2026-12-17]})
+
     refute Exception.message(error) =~ "\n"
   end
 

@@ -17,8 +17,11 @@ defmodule MDEx.ParserTest do
   ]
   @bang [validate_options!: 1, parse_document!: 2, to_html!: 2, to_xml!: 2, to_markdown!: 2]
 
-  test "every callback is required, the five bang callbacks included" do
+  test "the behaviour declares every callback, the five bang callbacks included" do
     assert Enum.sort(MDEx.Parser.behaviour_info(:callbacks)) == Enum.sort(@non_bang ++ @bang)
+  end
+
+  test "no callback is optional" do
     assert MDEx.Parser.behaviour_info(:optional_callbacks) == []
   end
 

@@ -23,33 +23,36 @@ defmodule MDEx.OptionsTest do
     options = [extension: [table: true, header_id_prefix: "h-"], render: %{list_style: :plus, width: 80}, budget: nil, sanitize: false]
     struct = Options.validate!(options)
     every_option = Map.new(@groups, &{&1, Map.fetch!(struct, &1)})
-    tracer = spawn_link(fn -> collect([]) end)
 
-    Code.ensure_loaded!(NimbleOptions)
-    assert :erlang.trace_pattern({NimbleOptions, :validate, 2}, true, [:local]) == 1
-    :erlang.trace(self(), true, [:call, {:tracer, tracer}])
+    calls =
+      traced_calls(fn ->
+        for given <- [[], %{}, options, every_option, struct] do
+          assert {:ok, _validated} = Options.validate(given)
+        end
+      end)
 
-    try do
-      for given <- [[], %{}, options, every_option, struct] do
-        assert {:ok, _validated} = Options.validate(given)
-      end
+    assert calls == []
+  end
 
-      assert calls(tracer) == []
+  test "invalid options call NimbleOptions.validate/2 once" do
+    calls = traced_calls(fn -> assert {:error, _error} = Options.validate(extension: [table: 1]) end)
 
-      assert {:error, _error} = Options.validate(extension: [table: 1])
-      assert calls(tracer) == [{NimbleOptions, :validate, 2}]
-    after
-      :erlang.trace(self(), false, [:call])
-      :erlang.trace_pattern({NimbleOptions, :validate, 2}, false, [:local])
+    assert calls == [{NimbleOptions, :validate, 2}]
+  end
+
+  test "schema/1 holds each group's defaults" do
+    for group <- @groups do
+      assert Map.new(NimbleOptions.validate!([], Options.schema(group))) == Map.fetch!(Options.validate!([]), group)
     end
   end
 
-  test "schema/1 holds each group's options and defaults" do
+  test "schema/1 of each group refuses an unknown option" do
     for group <- @groups do
-      assert Map.new(NimbleOptions.validate!([], Options.schema(group))) == Map.fetch!(Options.validate!([]), group)
       assert {:error, %NimbleOptions.ValidationError{key: [:nope]}} = NimbleOptions.validate([nope: true], Options.schema(group))
     end
+  end
 
+  test "schema(:sanitize) holds the sanitize defaults" do
     assert Map.new(NimbleOptions.validate!([], Options.schema(:sanitize))) == Options.validate!(sanitize: []).sanitize
   end
 
@@ -58,13 +61,15 @@ defmodule MDEx.OptionsTest do
     assert_raise NimbleOptions.ValidationError, Exception.message(error), fn -> Options.validate!(extension: [tabel: true]) end
   end
 
-  test "a struct of another module is refused by its module name" do
-    message = "expected a keyword list, a map with atom keys or a %MDEx.Options{} struct, got a %URI{} struct"
+  @struct_message "expected a keyword list, a map with atom keys or a %MDEx.Options{} struct, got a %URI{} struct"
 
-    assert {:error, %NimbleOptions.ValidationError{keys_path: [], value: URI, message: ^message}} =
+  test "validate/1 refuses a struct of another module by its module name" do
+    assert {:error, %NimbleOptions.ValidationError{keys_path: [], value: URI, message: @struct_message}} =
              Options.validate(%URI{host: "secret.example"})
+  end
 
-    assert_raise NimbleOptions.ValidationError, message, fn -> Options.validate!(%URI{}) end
+  test "validate!/1 raises for a struct of another module with its module name" do
+    assert_raise NimbleOptions.ValidationError, @struct_message, fn -> Options.validate!(%URI{}) end
   end
 
   test "a struct as a group is refused by its module name" do
@@ -76,25 +81,37 @@ defmodule MDEx.OptionsTest do
     end
   end
 
-  test "a sanitize keyword list or map holds every sanitize option after validation" do
+  test "an empty or full sanitize keyword list or map validates to every default sanitize option" do
     defaults = Map.new(Options.default_sanitize_options())
 
     for given <- [[], %{}, Options.default_sanitize_options(), defaults] do
       assert Options.validate!(sanitize: given).sanitize == defaults
     end
+  end
+
+  test "a partial sanitize keyword list or map merges over the default sanitize options" do
+    defaults = Map.new(Options.default_sanitize_options())
 
     for given <- [[add_tags: ["video"], link_rel: nil], %{add_tags: ["video"], link_rel: nil}] do
       assert Options.validate!(sanitize: given).sanitize == %{defaults | add_tags: ["video"], link_rel: nil}
     end
+  end
 
+  test ":add_allowed_classes takes class out of :tag_attributes for its tag only" do
     tag_attributes = Options.validate!(sanitize: [add_allowed_classes: %{"span" => ["y"]}]).sanitize.tag_attributes
     assert {tag_attributes["span"], tag_attributes["code"]} == {["style", "data-line"], ["class", "style", "translate", "tabindex"]}
   end
 
-  test "an invalid sanitize option names its key under :sanitize" do
-    assert {:error, %NimbleOptions.ValidationError{keys_path: [:sanitize], key: [:nope]} = error} = Options.validate(sanitize: [nope: 1])
-    assert Exception.message(error) =~ ~r/^unknown options \[:nope\], valid options are: .* \(in options \[:sanitize\]\)$/
+  test "an unknown sanitize option is refused with its key under :sanitize" do
+    assert {:error, %NimbleOptions.ValidationError{keys_path: [:sanitize], key: [:nope]}} = Options.validate(sanitize: [nope: 1])
+  end
 
+  test "the message for an unknown sanitize option lists the valid options under :sanitize" do
+    assert {:error, error} = Options.validate(sanitize: [nope: 1])
+    assert Exception.message(error) =~ ~r/^unknown options \[:nope\], valid options are: .* \(in options \[:sanitize\]\)$/
+  end
+
+  test "an invalid sanitize option value is refused with its key under :sanitize" do
     assert {:error, %NimbleOptions.ValidationError{keys_path: [:sanitize], key: :add_tags}} = Options.validate(%{sanitize: [add_tags: 1]})
 
     for given <- [
@@ -108,18 +125,22 @@ defmodule MDEx.OptionsTest do
       [{key, _value}] = given
       assert {^given, {:error, %NimbleOptions.ValidationError{keys_path: [:sanitize], key: ^key}}} = {given, Options.validate(sanitize: given)}
     end
+  end
 
+  test "nil and a root rewrite are valid sanitize option values" do
     for given <- [[link_rel: nil], [id_prefix: nil], [filter_style_properties: nil], [url_relative: {:rewrite_with_root, {"a", "b"}}]] do
       assert {:ok, _options} = Options.validate(sanitize: given)
     end
   end
 
-  test "a struct or an improper list in sanitize returns an error instead of raising" do
+  test "a struct or a tuple holding one as sanitize returns an error under :sanitize instead of raising" do
     for given <- [%URI{}, 1..3, {:custom, %URI{}}] do
       assert {^given, {:error, %NimbleOptions.ValidationError{keys_path: [], key: :sanitize}}} = {given, Options.validate(sanitize: given)}
       assert {:error, %NimbleOptions.ValidationError{keys_path: [], key: :sanitize}} = Options.validate_sanitize(given)
     end
+  end
 
+  test "a struct or an improper list in a sanitize option returns an error under that option instead of raising" do
     for given <- [
           [tag_attributes: %URI{}],
           [add_allowed_classes: %URI{}],
@@ -134,7 +155,7 @@ defmodule MDEx.OptionsTest do
     end
   end
 
-  test "sanitize options that panic ammonia are refused with the conflict and its correction" do
+  test "sanitize options that panic ammonia are refused with a message naming the conflict" do
     for {given, expected} <- [
           {[add_generic_attributes: ["rel"]], "`rel` is allowed on every tag by :generic_attributes"},
           {[add_tag_attributes: %{"a" => ["rel"]}], "`rel` is allowed on `a` by :tag_attributes"},
@@ -149,7 +170,9 @@ defmodule MDEx.OptionsTest do
       assert {^given, {:error, %NimbleOptions.ValidationError{keys_path: [], key: :sanitize} = error}} = {given, Options.validate(sanitize: given)}
       assert Exception.message(error) =~ expected
     end
+  end
 
+  test "sanitize options that correct an ammonia conflict are accepted" do
     for given <- [
           [add_generic_attributes: ["rel"], link_rel: nil],
           [set_tag_attribute_value: %{"a" => %{"rel" => "x"}}, rm_set_tag_attribute_value: %{"a" => "rel"}],
@@ -163,29 +186,52 @@ defmodule MDEx.OptionsTest do
     end
   end
 
-  test "sanitize takes :clean as an atom, :default as :clean, and refuses {:custom, map}" do
+  test "sanitize takes :clean as an atom" do
     assert Options.validate!(sanitize: :clean).sanitize == :clean
+  end
+
+  test "sanitize takes :default as :clean" do
     assert Options.validate!(sanitize: :default).sanitize == :clean
     assert Options.validate_sanitize(:default) == {:ok, :clean}
+  end
 
+  test "sanitize refuses {:custom, map} with a message listing the accepted values" do
     message = "invalid value for :sanitize option: expected nil, false, :clean, a keyword list or a map of sanitize options, got: {:custom, %{}}"
     assert {:error, %NimbleOptions.ValidationError{keys_path: [], key: :sanitize} = error} = Options.validate(sanitize: {:custom, %{}})
     assert Exception.message(error) == message
+  end
 
+  test "the message for a struct as sanitize names its module" do
     assert {:error, error} = Options.validate(sanitize: %URI{host: "secret.example"})
     assert Exception.message(error) =~ ~r/got: a %URI\{\} struct$/
+  end
+
+  test "the message for a struct nested in sanitize names the value holding its module" do
     assert {:error, error} = Options.validate(sanitize: {:custom, %URI{host: "secret.example"}})
     assert Exception.message(error) =~ ~r/got: a value holding a %URI\{\} struct$/
+  end
+
+  test "the message for a struct nested in sanitize does not show its fields" do
+    assert {:error, error} = Options.validate(sanitize: {:custom, %URI{host: "secret.example"}})
     refute Exception.message(error) =~ "secret"
   end
 
-  test "clean_sanitize_options/0 is the default list without MDEx's extra attributes and style filter" do
+  test "clean_sanitize_options/0 has no style filter" do
+    assert Options.clean_sanitize_options()[:filter_style_properties] == nil
+  end
+
+  test "clean_sanitize_options/0 has the default tag attributes without code, div, pre and span" do
     clean = Options.clean_sanitize_options()
     defaults = Map.new(Options.default_sanitize_options())
 
-    assert clean[:filter_style_properties] == nil
     assert Map.keys(defaults.tag_attributes) -- Map.keys(clean[:tag_attributes]) == ["code", "div", "pre", "span"]
     assert map_size(clean[:tag_attributes]) == 18
+  end
+
+  test "clean_sanitize_options/0 validates to the defaults with its tag attributes and no style filter" do
+    clean = Options.clean_sanitize_options()
+    defaults = Map.new(Options.default_sanitize_options())
+
     assert Options.validate!(sanitize: clean).sanitize == %{defaults | tag_attributes: clean[:tag_attributes], filter_style_properties: nil}
   end
 
@@ -224,7 +270,7 @@ defmodule MDEx.OptionsTest do
     end
   end
 
-  property "validate/1 returns what the NimbleOptions fallback returns for maps, nil groups, repeated keys and improper lists" do
+  property "validate/1 returns what the NimbleOptions fallback returns for every options shape" do
     check all(options <- options(true), max_runs: 3_000) do
       assert {options, result(Options.validate(options))} == {options, result(Options.validate_with_schema(options))}
     end
@@ -304,6 +350,22 @@ defmodule MDEx.OptionsTest do
       {{:enum, atoms}, _default} -> member_of(atoms)
       {{:integer, first..last//1}, nil} -> one_of([constant(nil), integer(first..min(last, 1000)), constant(last)])
       {{:integer, first..last//1}, _default} -> one_of([integer(first..min(last, 1000)), constant(last)])
+    end
+  end
+
+  defp traced_calls(fun) do
+    tracer = spawn_link(fn -> collect([]) end)
+
+    Code.ensure_loaded!(NimbleOptions)
+    assert :erlang.trace_pattern({NimbleOptions, :validate, 2}, true, [:local]) == 1
+    :erlang.trace(self(), true, [:call, {:tracer, tracer}])
+
+    try do
+      fun.()
+      calls(tracer)
+    after
+      :erlang.trace(self(), false, [:call])
+      :erlang.trace_pattern({NimbleOptions, :validate, 2}, false, [:local])
     end
   end
 
