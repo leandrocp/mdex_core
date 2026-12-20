@@ -53,7 +53,7 @@ defmodule MDEx.Options do
               type: {:or, [nil, {:in, [false, :default, :clean]}, {:tuple, [{:in, [:custom]}, :map]}, :keyword_list]},
               default: nil,
               doc:
-                "Sanitizes the HTML: `:default` or `:clean` with the default allowlists, a keyword list of allowlist changes, or `{:custom, map}` as MDEx builds it. `nil` and `false` turn it off. A parser that does not sanitize returns `MDEx.UnsupportedOptionError` for any other value."
+                "Sanitizes the HTML: `:default` or `:clean` with the default allowlists, a keyword list of the [sanitize options](#module-sanitize-options) merged over `default_sanitize_options/0`, or `{:custom, map}` as MDEx builds it. `nil` and `false` turn it off. A parser that does not sanitize returns `MDEx.UnsupportedOptionError` for any other value."
             ],
             budget: [
               type: :keyword_list,
@@ -82,6 +82,10 @@ defmodule MDEx.Options do
   ## Options
 
   #{NimbleOptions.docs(@schema)}
+
+  ## Sanitize options
+
+  #{NimbleOptions.docs(MDEx.Options.Sanitize.schema())}
   """
 
   value_type = fn spec ->
@@ -111,8 +115,11 @@ defmodule MDEx.Options do
   @typedoc "The `syntax_highlight:` option."
   @type syntax_highlight :: keyword() | map() | false | nil
 
-  @typedoc "The `sanitize:` option."
-  @type sanitize :: :default | :clean | {:custom, map()} | keyword() | false | nil
+  @typedoc "One sanitize option, such as `add_tags: [\"video\"]`."
+  @type sanitize_option :: MDEx.Options.Sanitize.option()
+
+  @typedoc "The `sanitize:` option. A validated keyword list holds every sanitize option."
+  @type sanitize :: :default | :clean | {:custom, map()} | [sanitize_option()] | false | nil
 
   @typedoc "The validated options."
   @type t :: %__MODULE__{
@@ -154,6 +161,18 @@ defmodule MDEx.Options do
   """
   @spec schema() :: NimbleOptions.t()
   def schema, do: @schema
+
+  @doc """
+  The `NimbleOptions` schema of the sanitize options, with their defaults.
+  """
+  @spec sanitize_schema() :: keyword(keyword())
+  def sanitize_schema, do: MDEx.Options.Sanitize.schema()
+
+  @doc """
+  The default sanitize options, which `sanitize: []` and every sanitize keyword list are merged over.
+  """
+  @spec default_sanitize_options() :: [sanitize_option()]
+  def default_sanitize_options, do: MDEx.Options.Sanitize.defaults()
 
   @doc """
   Validates `options` and returns them as a struct, with comrak's default for every option left out.
@@ -241,7 +260,12 @@ defmodule MDEx.Options do
   end
 
   defp put(:sanitize, value, acc) when is_list(value) do
-    if Keyword.keyword?(value), do: {:ok, %{acc | sanitize: value}}, else: :error
+    with true <- Keyword.keyword?(value),
+         {:ok, value} <- MDEx.Options.Sanitize.validate(value) do
+      {:ok, %{acc | sanitize: value}}
+    else
+      _invalid -> :error
+    end
   end
 
   defp put(_key, _value, _acc), do: :error
@@ -292,7 +316,10 @@ defmodule MDEx.Options do
 
         case Enum.find(grouped, fn {_key, value} -> is_list(value) and List.improper?(value) end) do
           nil ->
-            with {:ok, validated} <- NimbleOptions.validate(grouped, @schema), do: {:ok, to_struct(validated)}
+            with {:ok, validated} <- NimbleOptions.validate(grouped, @schema),
+                 {:ok, sanitize} <- sanitize(Keyword.fetch!(validated, :sanitize)) do
+              {:ok, %{to_struct(validated) | sanitize: sanitize}}
+            end
 
           {key, value} ->
             {:error,
@@ -313,6 +340,10 @@ defmodule MDEx.Options do
          }}
     end
   end
+
+  @spec sanitize(sanitize()) :: {:ok, sanitize()} | {:error, NimbleOptions.ValidationError.t()}
+  defp sanitize(value) when is_list(value), do: MDEx.Options.Sanitize.validate(value)
+  defp sanitize(value), do: {:ok, value}
 
   @spec to_struct(keyword()) :: t()
   defp to_struct(validated) do
