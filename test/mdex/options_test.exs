@@ -182,7 +182,7 @@ defmodule MDEx.OptionsTest do
           [tags: ["div"], set_tag_attribute_values: %{"a" => %{"rel" => "v"}}],
           [rm_tags: ["p"], add_clean_content_tags: ["p"]]
         ] do
-      assert {given, {:ok, _sanitize}} = {given, Options.validate_sanitize(given)}
+      assert {^given, {:ok, _sanitize}} = {given, Options.validate_sanitize(given)}
     end
   end
 
