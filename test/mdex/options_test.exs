@@ -156,6 +156,7 @@ defmodule MDEx.OptionsTest do
           [allowed_classes: %{"code" => ["language-elixir"]}],
           [add_tags: ["script"], rm_clean_content_tags: ["script"]],
           [add_tags: ["style"], rm_clean_content_tags: ["style"]],
+          [tags: ["div"], set_tag_attribute_values: %{"a" => %{"rel" => "v"}}],
           [rm_tags: ["p"], add_clean_content_tags: ["p"]]
         ] do
       assert {given, {:ok, _sanitize}} = {given, Options.validate_sanitize(given)}

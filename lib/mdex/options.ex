@@ -526,7 +526,7 @@ defmodule MDEx.Options do
       link_rel? and MapSet.member?(Map.get(tag_attributes, "a", MapSet.new()), "rel") ->
         "`rel` is allowed on `a` by :tag_attributes while :link_rel sets it on links; remove `rel` or set `link_rel: nil`"
 
-      link_rel? and is_map_key(Map.get(set_tag_attribute_values, "a", %{}), "rel") ->
+      link_rel? and MapSet.member?(tags, "a") and is_map_key(Map.get(set_tag_attribute_values, "a", %{}), "rel") ->
         "`rel` is set on `a` by :set_tag_attribute_values while :link_rel sets it on links; remove it or set `link_rel: nil`"
 
       class_tags != [] and MapSet.member?(generic_attributes, "class") ->

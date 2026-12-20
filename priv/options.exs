@@ -549,7 +549,8 @@
     set_tag_attribute_values: [
       type: {:map, :string, {:map, :string, :string}},
       default: %{},
-      doc: "Sets the values of HTML attributes that are to be set on specific tags."
+      doc:
+        "Sets the values of HTML attributes that are to be set on specific tags. With two or more attributes on one tag, their order in the output is not fixed."
     ],
     set_tag_attribute_value: [
       type: {:map, :string, {:map, :string, :string}},
@@ -725,7 +726,8 @@
       default list leaves out properties such as `position` and `background-image`.
       Add or remove properties from `MDEx.Options.default_sanitize_options()[:filter_style_properties]`,
       or set to `nil` to allow every CSS property. The Lumis `:html_multi_themes`
-      theme variables, such as `--lumis-dark`, are always kept.
+      theme variables, such as `--lumis-dark`, are always kept. When `style` is an allowed tag, the filter is off and a
+      `style` attribute keeps every property.
       """
     ],
     id_prefix: [
