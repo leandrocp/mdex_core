@@ -49,6 +49,8 @@ defmodule MDEx.OptionsTest do
       assert Map.new(NimbleOptions.validate!([], Options.schema(group))) == Map.fetch!(Options.validate!([]), group)
       assert {:error, %NimbleOptions.ValidationError{key: [:nope]}} = NimbleOptions.validate([nope: true], Options.schema(group))
     end
+
+    assert Map.new(NimbleOptions.validate!([], Options.schema(:sanitize))) == Options.validate!(sanitize: []).sanitize
   end
 
   test "validate!/1 raises the error validate/1 returns" do
@@ -65,17 +67,18 @@ defmodule MDEx.OptionsTest do
     assert_raise NimbleOptions.ValidationError, message, fn -> Options.validate!(%URI{}) end
   end
 
-  test "a sanitize keyword list holds every sanitize option after validation" do
-    defaults = Options.default_sanitize_options()
+  test "a sanitize keyword list or map holds every sanitize option after validation" do
+    defaults = Map.new(Options.default_sanitize_options())
 
-    assert Options.validate!(sanitize: []).sanitize == defaults
-    assert Options.validate!(sanitize: defaults).sanitize === defaults
+    for given <- [[], %{}, Options.default_sanitize_options(), defaults] do
+      assert Options.validate!(sanitize: given).sanitize == defaults
+    end
 
-    sanitize = Options.validate!(sanitize: [add_tags: ["video"], link_rel: nil]).sanitize
-    assert Enum.sort(Keyword.keys(sanitize)) == Enum.sort(Keyword.keys(defaults))
-    assert {sanitize[:add_tags], sanitize[:link_rel], sanitize[:tags]} == {["video"], nil, defaults[:tags]}
+    for given <- [[add_tags: ["video"], link_rel: nil], %{add_tags: ["video"], link_rel: nil}] do
+      assert Options.validate!(sanitize: given).sanitize == %{defaults | add_tags: ["video"], link_rel: nil}
+    end
 
-    tag_attributes = Options.validate!(sanitize: [add_allowed_classes: %{"span" => ["y"]}]).sanitize[:tag_attributes]
+    tag_attributes = Options.validate!(sanitize: [add_allowed_classes: %{"span" => ["y"]}]).sanitize.tag_attributes
     assert {tag_attributes["span"], tag_attributes["code"]} == {["style", "data-line"], ["class", "style", "translate", "tabindex"]}
   end
 
@@ -84,6 +87,34 @@ defmodule MDEx.OptionsTest do
     assert Exception.message(error) =~ ~r/^unknown options \[:nope\], valid options are: .* \(in options \[:sanitize\]\)$/
 
     assert {:error, %NimbleOptions.ValidationError{keys_path: [:sanitize], key: :add_tags}} = Options.validate(%{sanitize: [add_tags: 1]})
+
+    for given <- [
+          [add_tags: [<<255>>]],
+          [link_rel: <<255>>],
+          [tag_attributes: %{<<255>> => []}],
+          [url_relative: {:nope, "x"}],
+          [tags: nil],
+          [add_tags: [nil]]
+        ] do
+      [{key, _value}] = given
+      assert {^given, {:error, %NimbleOptions.ValidationError{keys_path: [:sanitize], key: ^key}}} = {given, Options.validate(sanitize: given)}
+    end
+
+    for given <- [[link_rel: nil], [id_prefix: nil], [filter_style_properties: nil], [url_relative: {:rewrite_with_root, {"a", "b"}}]] do
+      assert {:ok, _options} = Options.validate(sanitize: given)
+    end
+  end
+
+  test "validate_sanitize/1 returns what validate/1 puts in the struct" do
+    for given <- [nil, false, :clean, [], [add_tags: ["video"]], %{link_rel: nil}, [nope: 1], [add_tags: 1], "x", %{"a" => 1}] do
+      expected =
+        case Options.validate(sanitize: given) do
+          {:ok, options} -> {:ok, options.sanitize}
+          {:error, error} -> {:error, error}
+        end
+
+      assert {given, Options.validate_sanitize(given)} == {given, expected}
+    end
   end
 
   property "validate/1 returns what NimbleOptions.validate/2 alone returns over schema/0 for keyword lists" do
@@ -204,8 +235,8 @@ defmodule MDEx.OptionsTest do
   end
 
   defp nimble_sanitize(sanitize) when is_list(sanitize) do
-    case NimbleOptions.validate(sanitize, Options.sanitize_schema()) do
-      {:ok, _validated} -> {:ok, Keyword.merge(NimbleOptions.validate!([], Options.sanitize_schema()), sanitize)}
+    case NimbleOptions.validate(sanitize, Options.schema(:sanitize)) do
+      {:ok, _validated} -> {:ok, Map.merge(Map.new(NimbleOptions.validate!([], Options.schema(:sanitize))), Map.new(sanitize))}
       {:error, error} -> {:error, %{error | keys_path: [:sanitize | error.keys_path]}}
     end
   end

@@ -6,33 +6,53 @@ defmodule MDEx.Options do
   @contract contract
   @groups [:extension, :parse, :render, :budget]
 
-  value_type = fn spec ->
-    case {spec[:type], spec[:default]} do
-      {:boolean, _default} -> quote(do: boolean())
-      {:string, _default} -> quote(do: String.t() | nil)
-      {{:enum, atoms}, _default} -> atoms |> Enum.reverse() |> Enum.reduce(&{:|, [], [&1, &2]})
-      {{:integer, _range}, nil} -> quote(do: non_neg_integer() | nil)
-      {{:integer, _range}, _default} -> quote(do: non_neg_integer())
-    end
+  nil? = fn spec -> spec[:default] == nil or spec[nil] == true end
+
+  nimble_type = fn
+    _nimble_type, :boolean -> :boolean
+    _nimble_type, :string -> {:custom, __MODULE__, :utf8, []}
+    _nimble_type, {:enum, atoms} -> {:in, atoms}
+    _nimble_type, {:integer, range} -> {:in, range}
+    nimble_type, {:list, type} -> {:list, nimble_type.(nimble_type, type)}
+    nimble_type, {:map, key, value} -> {:map, nimble_type.(nimble_type, key), nimble_type.(nimble_type, value)}
+    nimble_type, {:tuple, types} -> {:tuple, Enum.map(types, &nimble_type.(nimble_type, &1))}
+    nimble_type, {:or, types} -> {:or, Enum.map(types, &nimble_type.(nimble_type, &1))}
   end
 
-  @group_schemas Map.new(@groups, fn group ->
+  union = fn types -> types |> Enum.reverse() |> Enum.reduce(&{:|, [], [&1, &2]}) end
+
+  spec_type = fn
+    _spec_type, :boolean -> quote(do: boolean())
+    _spec_type, :string -> quote(do: String.t())
+    _spec_type, {:enum, atoms} -> union.(atoms)
+    _spec_type, {:integer, _range} -> quote(do: non_neg_integer())
+    spec_type, {:list, type} -> [spec_type.(spec_type, type)]
+    spec_type, {:map, key, value} -> {:%{}, [], [{{:optional, [], [spec_type.(spec_type, key)]}, spec_type.(spec_type, value)}]}
+    spec_type, {:tuple, types} -> {:{}, [], Enum.map(types, &spec_type.(spec_type, &1))}
+    spec_type, {:or, types} -> union.(Enum.map(types, &spec_type.(spec_type, &1)))
+  end
+
+  value_type = fn spec ->
+    type = spec_type.(spec_type, spec[:type])
+    if nil?.(spec), do: {:|, [], [type, nil]}, else: type
+  end
+
+  @group_schemas Map.new(@groups ++ [:sanitize], fn group ->
                    schema =
                      for {key, spec} <- Map.fetch!(contract, group) do
-                       type =
-                         case {spec[:type], spec[:default]} do
-                           {:boolean, _default} -> :boolean
-                           {:string, _default} -> {:or, [{:custom, __MODULE__, :utf8, []}, nil]}
-                           {{:enum, atoms}, _default} -> {:in, atoms}
-                           {{:integer, range}, nil} -> {:or, [{:in, range}, nil]}
-                           {{:integer, range}, _default} -> {:in, range}
-                         end
-
+                       type = nimble_type.(nimble_type, spec[:type])
+                       type = if nil?.(spec), do: {:or, [type, nil]}, else: type
                        {key, [type: type, type_spec: value_type.(spec), default: spec[:default], doc: spec[:doc]]}
                      end
 
                    {group, schema}
                  end)
+
+  sanitize_schema = Enum.map(@group_schemas.sanitize, fn {key, spec} -> {key, Keyword.delete(spec, :default)} end)
+  @sanitize_schema NimbleOptions.new!(sanitize_schema)
+  @sanitize_key_schemas Map.new(sanitize_schema, fn {key, spec} -> {key, NimbleOptions.new!([{key, spec}])} end)
+  @default_sanitize_options contract.sanitize |> Enum.map(fn {key, spec} -> {key, spec[:default]} end) |> Enum.reverse()
+  @default_sanitize Map.new(@default_sanitize_options)
 
   group_schema = &Map.fetch!(@group_schemas, &1)
 
@@ -65,10 +85,10 @@ defmodule MDEx.Options do
                 "Syntax highlighting of code blocks, as a keyword list or a map with `:engine` (`:lumis` or `:syntect`), `:opts` and `:inline_code`. Only `:engine` and `:inline_code` are checked here, and the parser reads `:opts`."
             ],
             sanitize: [
-              type: {:or, [nil, {:in, [false, :default, :clean]}, {:tuple, [{:in, [:custom]}, :map]}, :keyword_list]},
+              type: {:or, [nil, {:in, [false, :default, :clean]}, {:tuple, [{:in, [:custom]}, :map]}, :keyword_list, :map]},
               default: nil,
               doc:
-                "Sanitizes the HTML: `:default` or `:clean` with the default allowlists, a keyword list of the [sanitize options](#module-sanitize-options) merged over `default_sanitize_options/0`, or `{:custom, map}` as MDEx builds it. `nil` and `false` turn it off. A parser that does not sanitize returns `MDEx.UnsupportedOptionError` for any other value."
+                "Sanitizes the HTML: `:default` or `:clean` with the default allowlists, a keyword list or a map of the [sanitize options](#module-sanitize-options) merged over `default_sanitize_options/0`, or `{:custom, map}` as MDEx builds it. `nil` and `false` turn it off. A parser that does not sanitize returns `MDEx.UnsupportedOptionError` for any other value."
             ],
             budget: [
               type: :keyword_list,
@@ -100,13 +120,13 @@ defmodule MDEx.Options do
 
   ## Sanitize options
 
-  #{NimbleOptions.docs(MDEx.Options.Sanitize.schema())}
+  #{NimbleOptions.docs(@group_schemas.sanitize)}
   """
 
   group_type = fn group -> {:%{}, [], for({key, spec} <- Map.fetch!(contract, group), do: {key, value_type.(spec)})} end
 
   @typedoc "A group of options in `priv/options.exs`."
-  @type group :: :extension | :parse | :render | :budget
+  @type group :: :extension | :parse | :render | :budget | :sanitize
 
   @typedoc "The `extension:` options."
   @type extension :: unquote(group_type.(:extension))
@@ -123,11 +143,20 @@ defmodule MDEx.Options do
   @typedoc "The `syntax_highlight:` option."
   @type syntax_highlight :: keyword() | map() | false | nil
 
-  @typedoc "One sanitize option, such as `add_tags: [\"video\"]`."
-  @type sanitize_option :: MDEx.Options.Sanitize.option()
+  @typedoc "The sanitize options, merged over `default_sanitize_options/0`."
+  @type sanitize_options :: unquote(group_type.(:sanitize))
 
-  @typedoc "The `sanitize:` option. A validated keyword list holds every sanitize option."
-  @type sanitize :: :default | :clean | {:custom, map()} | [sanitize_option()] | false | nil
+  @typedoc "One sanitize option, such as `add_tags: [\"video\"]`."
+  @type sanitize_option :: unquote(NimbleOptions.option_typespec(@group_schemas.sanitize))
+
+  @typedoc "The validated `sanitize:` option."
+  @type sanitize :: sanitize_options() | :default | :clean | {:custom, map()} | false | nil
+
+  @typedoc "The `sanitize:` option as given: some of the sanitize options as a keyword list or a map."
+  @type sanitize_input ::
+          sanitize()
+          | [sanitize_option()]
+          | unquote({:%{}, [], for({key, spec} <- contract.sanitize, do: {{:optional, [], [key]}, value_type.(spec)})})
 
   @typedoc "The validated options."
   @type t :: %__MODULE__{
@@ -160,6 +189,20 @@ defmodule MDEx.Options do
 
   @doc """
   The options contract, `priv/options.exs`, as a map of its groups and `:cases`.
+
+  Each option of a group has a `:type`, a `:default` and a `:doc`. The types are:
+
+    * `:boolean` - `true` or `false`.
+    * `:string` - a UTF-8 binary.
+    * `{:enum, atoms}` - one of the atoms.
+    * `{:integer, range}` - an integer in the range.
+    * `{:list, type}` - a list whose elements are of the type.
+    * `{:map, key_type, value_type}` - a map whose keys and values are of the types.
+    * `{:tuple, types}` - a tuple whose elements are of the types, in order.
+    * `{:or, types}` - a value of any one of the types.
+
+  An option also takes `nil` when its default is `nil` or it sets `nil: true`. Elements of a list,
+  tuple or `{:or, types}`, and keys and values of a map, never take `nil`.
   """
   @spec contract() :: %{required(atom()) => keyword()}
   def contract, do: @contract
@@ -175,19 +218,24 @@ defmodule MDEx.Options do
   with their types, typespecs, defaults and docs.
   """
   @spec schema(group()) :: [{atom(), keyword()}]
-  def schema(group) when group in @groups, do: Map.fetch!(@group_schemas, group)
+  def schema(group) when is_map_key(@group_schemas, group), do: Map.fetch!(@group_schemas, group)
 
   @doc """
-  The `NimbleOptions` schema of the sanitize options, with their defaults.
-  """
-  @spec sanitize_schema() :: keyword(keyword())
-  def sanitize_schema, do: MDEx.Options.Sanitize.schema()
-
-  @doc """
-  The default sanitize options, which `sanitize: []` and every sanitize keyword list are merged over.
+  The default sanitize options, which `sanitize: []` and every sanitize keyword list or map are merged over.
   """
   @spec default_sanitize_options() :: [sanitize_option()]
-  def default_sanitize_options, do: MDEx.Options.Sanitize.defaults()
+  def default_sanitize_options, do: @default_sanitize_options
+
+  @doc """
+  Validates the `sanitize:` option alone, as `validate/1` does, and returns what the struct holds.
+  """
+  @spec validate_sanitize(sanitize_input()) :: {:ok, sanitize()} | {:error, NimbleOptions.ValidationError.t()}
+  def validate_sanitize(value) do
+    case sanitize(value) do
+      {:ok, sanitize} -> {:ok, sanitize}
+      _invalid -> with {:error, error} <- validate_with_schema(sanitize: value), do: {:error, error}
+    end
+  end
 
   @doc """
   Validates `options` and returns them as a struct, with comrak's default for every option left out.
@@ -268,17 +316,9 @@ defmodule MDEx.Options do
     end
   end
 
-  defp put(:sanitize, value, acc) when value in [nil, false, :default, :clean], do: {:ok, %{acc | sanitize: value}}
-
-  defp put(:sanitize, {:custom, map} = value, acc) when is_map(map) do
-    if Enum.all?(Map.keys(map), &is_atom/1), do: {:ok, %{acc | sanitize: value}}, else: :error
-  end
-
-  defp put(:sanitize, value, acc) when is_list(value) do
-    with true <- Keyword.keyword?(value),
-         {:ok, value} <- MDEx.Options.Sanitize.validate(value) do
-      {:ok, %{acc | sanitize: value}}
-    else
+  defp put(:sanitize, value, acc) do
+    case sanitize(value) do
+      {:ok, sanitize} -> {:ok, %{acc | sanitize: sanitize}}
       _invalid -> :error
     end
   end
@@ -356,9 +396,67 @@ defmodule MDEx.Options do
     end
   end
 
-  @spec sanitize(sanitize()) :: {:ok, sanitize()} | {:error, NimbleOptions.ValidationError.t()}
-  defp sanitize(value) when is_list(value), do: MDEx.Options.Sanitize.validate(value)
-  defp sanitize(value), do: {:ok, value}
+  @spec sanitize(value()) :: {:ok, sanitize()} | {:error, NimbleOptions.ValidationError.t()} | :error
+  defp sanitize(value) when value === @default_sanitize_options or value === @default_sanitize, do: {:ok, @default_sanitize}
+  defp sanitize(value) when value in [nil, false, :default, :clean], do: {:ok, value}
+
+  defp sanitize({:custom, map} = value) when is_map(map) do
+    if Enum.all?(Map.keys(map), &is_atom/1), do: {:ok, value}, else: :error
+  end
+
+  defp sanitize(map) when is_map(map) do
+    if Enum.all?(Map.keys(map), &is_atom/1), do: sanitize_options(Map.to_list(map)), else: :error
+  end
+
+  defp sanitize(list) when is_list(list) do
+    if Keyword.keyword?(list), do: sanitize_options(list), else: :error
+  end
+
+  defp sanitize(_value), do: :error
+
+  @spec sanitize_options([{atom(), value()}]) :: {:ok, sanitize_options()} | {:error, NimbleOptions.ValidationError.t()}
+  defp sanitize_options(pairs) do
+    if valid_sanitize?(pairs, %{}) do
+      {:ok, Map.merge(sanitize_defaults(pairs), Map.new(pairs))}
+    else
+      {:error, error} = NimbleOptions.validate(pairs, @sanitize_schema)
+      {:error, %{error | keys_path: [:sanitize | error.keys_path]}}
+    end
+  end
+
+  @spec valid_sanitize?([{atom(), value()}], %{optional(atom()) => true}) :: boolean()
+  defp valid_sanitize?([], _seen), do: true
+
+  defp valid_sanitize?([{key, _value} = option | rest], seen) when not is_map_key(seen, key) do
+    case {@default_sanitize, @sanitize_key_schemas} do
+      {%{^key => default}, _schemas} when default === elem(option, 1) ->
+        valid_sanitize?(rest, Map.put(seen, key, true))
+
+      {_defaults, %{^key => schema}} ->
+        match?({:ok, _validated}, NimbleOptions.validate([option], schema)) and valid_sanitize?(rest, Map.put(seen, key, true))
+
+      {_defaults, %{}} ->
+        false
+    end
+  end
+
+  defp valid_sanitize?(_pairs, _seen), do: false
+
+  @spec sanitize_defaults([{atom(), value()}]) :: sanitize_options()
+  defp sanitize_defaults(pairs) do
+    class_tags = for {key, classes} <- pairs, key in [:allowed_classes, :add_allowed_classes], tag <- Map.keys(classes), do: tag
+
+    if class_tags == [] do
+      @default_sanitize
+    else
+      tag_attributes =
+        Map.new(@default_sanitize.tag_attributes, fn {tag, attributes} ->
+          if tag in class_tags, do: {tag, List.delete(attributes, "class")}, else: {tag, attributes}
+        end)
+
+      %{@default_sanitize | tag_attributes: tag_attributes}
+    end
+  end
 
   @spec to_struct(keyword()) :: t()
   defp to_struct(validated) do
