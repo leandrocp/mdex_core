@@ -189,7 +189,7 @@ defmodule MDEx.Parser do
 
   @typedoc "The options passed by `MDEx.safe_html/2` to `c:safe_html/2`."
   @type safe_html_options :: [
-          sanitize: {:custom, map()} | nil | false,
+          sanitize: MDEx.Options.sanitize_input(),
           escape: [content: boolean(), curly_braces_in_code: boolean()]
         ]
 
@@ -296,8 +296,9 @@ defmodule MDEx.Parser do
   @callback dangerous_url?(url :: String.t()) :: boolean()
 
   @doc """
-  Sanitizes and escapes HTML for `MDEx.safe_html/2`. `sanitize: {:custom, map}` sets the sanitizer,
-  `sanitize: nil` means the default sanitizer and `sanitize: false` turns it off. `escape: [content: true]`
+  Sanitizes and escapes HTML for `MDEx.safe_html/2`. `sanitize:` takes what `MDEx.Options.validate_sanitize/1`
+  takes: a keyword list or a map of sanitize options, or `:clean`. `sanitize: nil` means `default_sanitize_options/0`
+  of `MDEx.Options`, and `sanitize: false` turns the sanitizer off. `escape: [content: true]`
   escapes the whole sanitized string, and `escape: [curly_braces_in_code: true]` escapes `{` and `}` inside `<code>`.
   An unknown option, at the top level or inside `:escape`, or options that are not a keyword list,
   raise `NimbleOptions.ValidationError` with the key and message `MDEx.safe_html/2` raises.
