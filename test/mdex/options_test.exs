@@ -44,6 +44,13 @@ defmodule MDEx.OptionsTest do
     end
   end
 
+  test "schema/1 holds each group's options and defaults" do
+    for group <- @groups do
+      assert Map.new(NimbleOptions.validate!([], Options.schema(group))) == Map.fetch!(Options.validate!([]), group)
+      assert {:error, %NimbleOptions.ValidationError{key: [:nope]}} = NimbleOptions.validate([nope: true], Options.schema(group))
+    end
+  end
+
   test "validate!/1 raises the error validate/1 returns" do
     assert {:error, error} = Options.validate(extension: [tabel: true])
     assert_raise NimbleOptions.ValidationError, Exception.message(error), fn -> Options.validate!(extension: [tabel: true]) end

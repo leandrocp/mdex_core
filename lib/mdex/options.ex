@@ -6,20 +6,35 @@ defmodule MDEx.Options do
   @contract contract
   @groups [:extension, :parse, :render, :budget]
 
-  group_schema = fn group ->
-    for {key, spec} <- Map.fetch!(contract, group) do
-      type =
-        case {spec[:type], spec[:default]} do
-          {:boolean, _default} -> :boolean
-          {:string, _default} -> {:or, [{:custom, __MODULE__, :utf8, []}, nil]}
-          {{:enum, atoms}, _default} -> {:in, atoms}
-          {{:integer, range}, nil} -> {:or, [{:in, range}, nil]}
-          {{:integer, range}, _default} -> {:in, range}
-        end
-
-      {key, [type: type, default: spec[:default], doc: spec[:doc]]}
+  value_type = fn spec ->
+    case {spec[:type], spec[:default]} do
+      {:boolean, _default} -> quote(do: boolean())
+      {:string, _default} -> quote(do: String.t() | nil)
+      {{:enum, atoms}, _default} -> atoms |> Enum.reverse() |> Enum.reduce(&{:|, [], [&1, &2]})
+      {{:integer, _range}, nil} -> quote(do: non_neg_integer() | nil)
+      {{:integer, _range}, _default} -> quote(do: non_neg_integer())
     end
   end
+
+  @group_schemas Map.new(@groups, fn group ->
+                   schema =
+                     for {key, spec} <- Map.fetch!(contract, group) do
+                       type =
+                         case {spec[:type], spec[:default]} do
+                           {:boolean, _default} -> :boolean
+                           {:string, _default} -> {:or, [{:custom, __MODULE__, :utf8, []}, nil]}
+                           {{:enum, atoms}, _default} -> {:in, atoms}
+                           {{:integer, range}, nil} -> {:or, [{:in, range}, nil]}
+                           {{:integer, range}, _default} -> {:in, range}
+                         end
+
+                       {key, [type: type, type_spec: value_type.(spec), default: spec[:default], doc: spec[:doc]]}
+                     end
+
+                   {group, schema}
+                 end)
+
+  group_schema = &Map.fetch!(@group_schemas, &1)
 
   @schema NimbleOptions.new!(
             extension: [
@@ -88,17 +103,10 @@ defmodule MDEx.Options do
   #{NimbleOptions.docs(MDEx.Options.Sanitize.schema())}
   """
 
-  value_type = fn spec ->
-    case {spec[:type], spec[:default]} do
-      {:boolean, _default} -> quote(do: boolean())
-      {:string, _default} -> quote(do: String.t() | nil)
-      {{:enum, atoms}, _default} -> atoms |> Enum.reverse() |> Enum.reduce(&{:|, [], [&1, &2]})
-      {{:integer, _range}, nil} -> quote(do: non_neg_integer() | nil)
-      {{:integer, _range}, _default} -> quote(do: non_neg_integer())
-    end
-  end
-
   group_type = fn group -> {:%{}, [], for({key, spec} <- Map.fetch!(contract, group), do: {key, value_type.(spec)})} end
+
+  @typedoc "A group of options in `priv/options.exs`."
+  @type group :: :extension | :parse | :render | :budget
 
   @typedoc "The `extension:` options."
   @type extension :: unquote(group_type.(:extension))
@@ -161,6 +169,13 @@ defmodule MDEx.Options do
   """
   @spec schema() :: NimbleOptions.t()
   def schema, do: @schema
+
+  @doc """
+  The `NimbleOptions` schema of one group, such as `:extension`, as a keyword list of its options
+  with their types, typespecs, defaults and docs.
+  """
+  @spec schema(group()) :: [{atom(), keyword()}]
+  def schema(group) when group in @groups, do: Map.fetch!(@group_schemas, group)
 
   @doc """
   The `NimbleOptions` schema of the sanitize options, with their defaults.
