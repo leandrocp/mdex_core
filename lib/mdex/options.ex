@@ -53,6 +53,7 @@ defmodule MDEx.Options do
   @sanitize_key_schemas Map.new(sanitize_schema, fn {key, spec} -> {key, NimbleOptions.new!([{key, spec}])} end)
   @default_sanitize_options contract.sanitize |> Enum.map(fn {key, spec} -> {key, spec[:default]} end) |> Enum.reverse()
   @default_sanitize Map.new(@default_sanitize_options)
+  @clean_sanitize_options [tag_attributes: Map.drop(@default_sanitize.tag_attributes, ~w(code div pre span)), filter_style_properties: nil]
   @default_sanitize_sets %{
     tags: MapSet.new(@default_sanitize.tags),
     clean_content_tags: MapSet.new(@default_sanitize.clean_content_tags),
@@ -95,18 +96,11 @@ defmodule MDEx.Options do
                 "Syntax highlighting of code blocks, as a keyword list or a map with `:engine` (`:lumis` or `:syntect`), `:opts` and `:inline_code`. Only `:engine` and `:inline_code` are checked here, and the parser reads `:opts`."
             ],
             sanitize: [
-              type:
-                {:or,
-                 [
-                   nil,
-                   {:in, [false, :default, :clean]},
-                   {:tuple, [{:in, [:custom]}, {:custom, __MODULE__, :atom_map, []}]},
-                   :keyword_list,
-                   {:custom, __MODULE__, :atom_map, []}
-                 ]},
+              type: {:custom, __MODULE__, :sanitize_value, []},
+              type_spec: quote(do: MDEx.Options.sanitize_input()),
               default: nil,
               doc:
-                "Sanitizes the HTML: `:default` or `:clean` with the default allowlists, a keyword list or a map of the [sanitize options](#module-sanitize-options) merged over `default_sanitize_options/0`, or `{:custom, map}` as MDEx builds it. `nil` and `false` turn it off. A parser that does not sanitize returns `MDEx.UnsupportedOptionError` for any other value."
+                "Sanitizes the HTML: a keyword list or a map of the [sanitize options](#module-sanitize-options) merged over `default_sanitize_options/0`, or `:clean` for ammonia's own allowlists, `ammonia::clean`. `clean_sanitize_options/0` holds the list equal to `:clean`. `nil` and `false` turn it off. A parser that does not sanitize returns `MDEx.UnsupportedOptionError` for any other value."
             ],
             budget: [
               type: :keyword_list,
@@ -168,7 +162,7 @@ defmodule MDEx.Options do
   @type sanitize_option :: unquote(NimbleOptions.option_typespec(@group_schemas.sanitize))
 
   @typedoc "The validated `sanitize:` option."
-  @type sanitize :: sanitize_options() | :default | :clean | {:custom, map()} | false | nil
+  @type sanitize :: sanitize_options() | :clean | false | nil
 
   @typedoc "The `sanitize:` option as given: some of the sanitize options as a keyword list or a map."
   @type sanitize_input ::
@@ -243,6 +237,17 @@ defmodule MDEx.Options do
   """
   @spec default_sanitize_options() :: [sanitize_option()]
   def default_sanitize_options, do: @default_sanitize_options
+
+  @doc """
+  The sanitize options that give the same HTML as `sanitize: :clean`, ammonia's own allowlists:
+  `default_sanitize_options/0` without `class`, `style` and the other attributes MDEx allows on
+  `code`, `div`, `pre` and `span`, and without a filter of style properties.
+
+  Merge keys over it to change ammonia's allowlists, such as
+  `Keyword.merge(MDEx.Options.clean_sanitize_options(), add_tags: ["video"])`.
+  """
+  @spec clean_sanitize_options() :: [sanitize_option()]
+  def clean_sanitize_options, do: @clean_sanitize_options
 
   @doc """
   Validates the `sanitize:` option alone, as `validate/1` does, and returns what the struct holds.
@@ -425,11 +430,8 @@ defmodule MDEx.Options do
 
   @spec sanitize(value()) :: {:ok, sanitize()} | {:error, NimbleOptions.ValidationError.t()} | :error
   defp sanitize(value) when value === @default_sanitize_options or value === @default_sanitize, do: {:ok, @default_sanitize}
-  defp sanitize(value) when value in [nil, false, :default, :clean], do: {:ok, value}
-
-  defp sanitize({:custom, map} = value) when is_map(map) and not is_struct(map) do
-    if Enum.all?(Map.keys(map), &is_atom/1), do: {:ok, value}, else: :error
-  end
+  defp sanitize(value) when value in [nil, false, :clean], do: {:ok, value}
+  defp sanitize(:default), do: {:ok, :clean}
 
   defp sanitize(map) when is_map(map) and not is_struct(map) do
     if Enum.all?(Map.keys(map), &is_atom/1), do: sanitize_options(Map.to_list(map)), else: :error
@@ -444,9 +446,14 @@ defmodule MDEx.Options do
   @spec sanitize_options([{atom(), value()}]) :: {:ok, sanitize_options()} | {:error, NimbleOptions.ValidationError.t()}
   defp sanitize_options(pairs) do
     case Enum.find_value(pairs, &refused_option/1) do
-      {key, reason} ->
+      {key, value, reason} ->
         {:error,
-         %NimbleOptions.ValidationError{key: key, keys_path: [:sanitize], value: nil, message: "invalid value for #{inspect(key)} option: #{reason}"}}
+         %NimbleOptions.ValidationError{
+           key: key,
+           keys_path: [:sanitize],
+           value: value,
+           message: "invalid value for #{inspect(key)} option: #{reason}"
+         }}
 
       nil ->
         if valid_sanitize?(pairs, %{}) do
@@ -458,7 +465,12 @@ defmodule MDEx.Options do
 
             message ->
               {:error,
-               %NimbleOptions.ValidationError{key: :sanitize, keys_path: [], value: nil, message: "invalid value for :sanitize option: " <> message}}
+               %NimbleOptions.ValidationError{
+                 key: :sanitize,
+                 keys_path: [],
+                 value: Map.new(pairs),
+                 message: "invalid value for :sanitize option: " <> message
+               }}
           end
         else
           {:error, error} = NimbleOptions.validate(pairs, @sanitize_schema)
@@ -467,11 +479,11 @@ defmodule MDEx.Options do
     end
   end
 
-  @spec refused_option({atom(), value()}) :: {atom(), String.t()} | nil
+  @spec refused_option({atom(), value()}) :: {atom(), value(), String.t()} | nil
   defp refused_option({key, value}) do
     with true <- is_map_key(@sanitize_key_schemas, key) and value !== Map.fetch!(@default_sanitize, key),
          reason when is_binary(reason) <- refused(value) do
-      {key, reason}
+      {key, value, reason}
     else
       _accepted -> nil
     end
@@ -636,14 +648,33 @@ defmodule MDEx.Options do
   def syntax_highlight(value), do: {:error, "expected a keyword list or a map, got: #{inspect(value)}"}
 
   @doc false
-  @spec atom_map(value()) :: {:ok, %{optional(atom()) => value()}} | {:error, String.t()}
-  def atom_map(%module{}), do: {:error, "expected a map with atom keys, got a %#{inspect(module)}{} struct"}
+  @spec sanitize_value(value()) :: {:ok, :clean | keyword() | map() | false | nil} | {:error, String.t()}
+  def sanitize_value(value) when value in [nil, false, :clean], do: {:ok, value}
+  def sanitize_value(:default), do: {:ok, :clean}
+  def sanitize_value(map) when is_map(map) and not is_struct(map), do: sanitize_map(map)
 
-  def atom_map(map) when is_map(map) do
-    if Enum.all?(Map.keys(map), &is_atom/1), do: {:ok, map}, else: {:error, "expected a map with atom keys, got: #{inspect(map)}"}
+  def sanitize_value(list) when is_list(list) do
+    if Keyword.keyword?(list), do: {:ok, list}, else: {:error, sanitize_message(list)}
   end
 
-  def atom_map(value), do: {:error, "expected a map with atom keys, got: #{inspect(value)}"}
+  def sanitize_value(value), do: {:error, sanitize_message(value)}
+
+  @spec sanitize_map(map()) :: {:ok, map()} | {:error, String.t()}
+  defp sanitize_map(map) do
+    if Enum.all?(Map.keys(map), &is_atom/1), do: {:ok, map}, else: {:error, sanitize_message(map)}
+  end
+
+  @spec sanitize_message(value()) :: String.t()
+  defp sanitize_message(value) do
+    got =
+      case {value, refused(value)} do
+        {%module{}, _reason} -> "a %#{inspect(module)}{} struct"
+        {_value, "expected no struct, got " <> struct} -> "a value holding " <> struct
+        {_value, _reason} -> inspect(value)
+      end
+
+    "expected nil, false, :clean, a keyword list or a map of sanitize options, got: " <> got
+  end
 
   @doc false
   @spec utf8(value()) :: {:ok, String.t()} | {:error, String.t()}

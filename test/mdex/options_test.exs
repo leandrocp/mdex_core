@@ -162,8 +162,51 @@ defmodule MDEx.OptionsTest do
     end
   end
 
+  test "sanitize takes :clean as an atom, :default as :clean, and refuses {:custom, map}" do
+    assert Options.validate!(sanitize: :clean).sanitize == :clean
+    assert Options.validate!(sanitize: :default).sanitize == :clean
+    assert Options.validate_sanitize(:default) == {:ok, :clean}
+
+    message = "invalid value for :sanitize option: expected nil, false, :clean, a keyword list or a map of sanitize options, got: {:custom, %{}}"
+    assert {:error, %NimbleOptions.ValidationError{keys_path: [], key: :sanitize} = error} = Options.validate(sanitize: {:custom, %{}})
+    assert Exception.message(error) == message
+
+    assert {:error, error} = Options.validate(sanitize: %URI{host: "secret.example"})
+    assert Exception.message(error) =~ ~r/got: a %URI\{\} struct$/
+    assert {:error, error} = Options.validate(sanitize: {:custom, %URI{host: "secret.example"}})
+    assert Exception.message(error) =~ ~r/got: a value holding a %URI\{\} struct$/
+    refute Exception.message(error) =~ "secret"
+  end
+
+  test "clean_sanitize_options/0 is the default list without MDEx's extra attributes and style filter" do
+    clean = Options.clean_sanitize_options()
+    defaults = Map.new(Options.default_sanitize_options())
+
+    assert clean[:filter_style_properties] == nil
+    assert Map.keys(defaults.tag_attributes) -- Map.keys(clean[:tag_attributes]) == ["code", "div", "pre", "span"]
+    assert map_size(clean[:tag_attributes]) == 18
+    assert Options.validate!(sanitize: clean).sanitize == %{defaults | tag_attributes: clean[:tag_attributes], filter_style_properties: nil}
+  end
+
+  test "an option refused for a struct carries the option's value" do
+    assert {:error, %NimbleOptions.ValidationError{key: :add_tags, value: [%URI{}]}} = Options.validate(sanitize: [add_tags: [%URI{}]])
+  end
+
   test "validate_sanitize/1 returns what validate/1 puts in the struct" do
-    for given <- [nil, false, :clean, [], [add_tags: ["video"]], %{link_rel: nil}, [nope: 1], [add_tags: 1], "x", %{"a" => 1}] do
+    for given <- [
+          nil,
+          false,
+          :clean,
+          :default,
+          {:custom, %{}},
+          [],
+          [add_tags: ["video"]],
+          %{link_rel: nil},
+          [nope: 1],
+          [add_tags: 1],
+          "x",
+          %{"a" => 1}
+        ] do
       expected =
         case Options.validate(sanitize: given) do
           {:ok, options} -> {:ok, options.sanitize}

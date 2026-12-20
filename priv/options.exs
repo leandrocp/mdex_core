@@ -756,6 +756,8 @@
     {[extension: [{:table, true} | nil]], {:error, [], :extension}},
     {[{:extension, []} | %{parse: []}], {:error, [], nil}},
     {[sanitize: {:custom, %{"a" => 1}}], {:error, [], :sanitize}},
+    {[sanitize: :clean], :ok},
+    {[sanitize: {:custom, %{}}], {:error, [], :sanitize}},
     {[sanitize: []], :ok},
     {[sanitize: %{add_tags: ["video"]}], :ok},
     {[sanitize: [link_rel: nil, filter_style_properties: nil]], :ok},
