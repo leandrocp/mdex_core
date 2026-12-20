@@ -85,7 +85,15 @@ defmodule MDEx.Options do
                 "Syntax highlighting of code blocks, as a keyword list or a map with `:engine` (`:lumis` or `:syntect`), `:opts` and `:inline_code`. Only `:engine` and `:inline_code` are checked here, and the parser reads `:opts`."
             ],
             sanitize: [
-              type: {:or, [nil, {:in, [false, :default, :clean]}, {:tuple, [{:in, [:custom]}, :map]}, :keyword_list, :map]},
+              type:
+                {:or,
+                 [
+                   nil,
+                   {:in, [false, :default, :clean]},
+                   {:tuple, [{:in, [:custom]}, {:custom, __MODULE__, :atom_map, []}]},
+                   :keyword_list,
+                   {:custom, __MODULE__, :atom_map, []}
+                 ]},
               default: nil,
               doc:
                 "Sanitizes the HTML: `:default` or `:clean` with the default allowlists, a keyword list or a map of the [sanitize options](#module-sanitize-options) merged over `default_sanitize_options/0`, or `{:custom, map}` as MDEx builds it. `nil` and `false` turn it off. A parser that does not sanitize returns `MDEx.UnsupportedOptionError` for any other value."
@@ -400,11 +408,11 @@ defmodule MDEx.Options do
   defp sanitize(value) when value === @default_sanitize_options or value === @default_sanitize, do: {:ok, @default_sanitize}
   defp sanitize(value) when value in [nil, false, :default, :clean], do: {:ok, value}
 
-  defp sanitize({:custom, map} = value) when is_map(map) do
+  defp sanitize({:custom, map} = value) when is_map(map) and not is_struct(map) do
     if Enum.all?(Map.keys(map), &is_atom/1), do: {:ok, value}, else: :error
   end
 
-  defp sanitize(map) when is_map(map) do
+  defp sanitize(map) when is_map(map) and not is_struct(map) do
     if Enum.all?(Map.keys(map), &is_atom/1), do: sanitize_options(Map.to_list(map)), else: :error
   end
 
@@ -416,13 +424,39 @@ defmodule MDEx.Options do
 
   @spec sanitize_options([{atom(), value()}]) :: {:ok, sanitize_options()} | {:error, NimbleOptions.ValidationError.t()}
   defp sanitize_options(pairs) do
-    if valid_sanitize?(pairs, %{}) do
-      {:ok, Map.merge(sanitize_defaults(pairs), Map.new(pairs))}
-    else
-      {:error, error} = NimbleOptions.validate(pairs, @sanitize_schema)
-      {:error, %{error | keys_path: [:sanitize | error.keys_path]}}
+    case Enum.find_value(pairs, &refused_option/1) do
+      {key, reason} ->
+        {:error,
+         %NimbleOptions.ValidationError{key: key, keys_path: [:sanitize], value: nil, message: "invalid value for #{inspect(key)} option: #{reason}"}}
+
+      nil ->
+        if valid_sanitize?(pairs, %{}) do
+          {:ok, Map.merge(sanitize_defaults(pairs), Map.new(pairs))}
+        else
+          {:error, error} = NimbleOptions.validate(pairs, @sanitize_schema)
+          {:error, %{error | keys_path: [:sanitize | error.keys_path]}}
+        end
     end
   end
+
+  @spec refused_option({atom(), value()}) :: {atom(), String.t()} | nil
+  defp refused_option({key, value}) do
+    with true <- is_map_key(@sanitize_key_schemas, key) and value !== Map.fetch!(@default_sanitize, key),
+         reason when is_binary(reason) <- refused(value) do
+      {key, reason}
+    else
+      _accepted -> nil
+    end
+  end
+
+  @spec refused(value()) :: String.t() | nil
+  defp refused(%module{}), do: "expected no struct, got a %#{inspect(module)}{} struct"
+  defp refused(map) when is_map(map), do: map |> Map.to_list() |> refused()
+  defp refused([]), do: nil
+  defp refused([head | tail]) when is_list(tail), do: refused(head) || refused(tail)
+  defp refused([_head | _tail]), do: "expected a proper list, got an improper list"
+  defp refused(tuple) when is_tuple(tuple), do: tuple |> Tuple.to_list() |> refused()
+  defp refused(_value), do: nil
 
   @spec valid_sanitize?([{atom(), value()}], %{optional(atom()) => true}) :: boolean()
   defp valid_sanitize?([], _seen), do: true
@@ -498,6 +532,16 @@ defmodule MDEx.Options do
   end
 
   def syntax_highlight(value), do: {:error, "expected a keyword list or a map, got: #{inspect(value)}"}
+
+  @doc false
+  @spec atom_map(value()) :: {:ok, %{optional(atom()) => value()}} | {:error, String.t()}
+  def atom_map(%module{}), do: {:error, "expected a map with atom keys, got a %#{inspect(module)}{} struct"}
+
+  def atom_map(map) when is_map(map) do
+    if Enum.all?(Map.keys(map), &is_atom/1), do: {:ok, map}, else: {:error, "expected a map with atom keys, got: #{inspect(map)}"}
+  end
+
+  def atom_map(value), do: {:error, "expected a map with atom keys, got: #{inspect(value)}"}
 
   @doc false
   @spec utf8(value()) :: {:ok, String.t()} | {:error, String.t()}

@@ -105,6 +105,26 @@ defmodule MDEx.OptionsTest do
     end
   end
 
+  test "a struct or an improper list in sanitize returns an error instead of raising" do
+    for given <- [%URI{}, 1..3, {:custom, %URI{}}] do
+      assert {^given, {:error, %NimbleOptions.ValidationError{keys_path: [], key: :sanitize}}} = {given, Options.validate(sanitize: given)}
+      assert {:error, %NimbleOptions.ValidationError{keys_path: [], key: :sanitize}} = Options.validate_sanitize(given)
+    end
+
+    for given <- [
+          [tag_attributes: %URI{}],
+          [add_allowed_classes: %URI{}],
+          [tag_attribute_values: %{"a" => %URI{}}],
+          %{tags: [%URI{}]},
+          [add_tags: ["a" | "b"]],
+          [tag_attributes: %{"a" => ["x" | "y"]}]
+        ] do
+      [{key, _value}] = Enum.to_list(given)
+      assert {^given, {:error, %NimbleOptions.ValidationError{keys_path: [:sanitize], key: ^key}}} = {given, Options.validate(sanitize: given)}
+      assert {:error, %NimbleOptions.ValidationError{keys_path: [:sanitize], key: ^key}} = Options.validate_sanitize(given)
+    end
+  end
+
   test "validate_sanitize/1 returns what validate/1 puts in the struct" do
     for given <- [nil, false, :clean, [], [add_tags: ["video"]], %{link_rel: nil}, [nope: 1], [add_tags: 1], "x", %{"a" => 1}] do
       expected =
