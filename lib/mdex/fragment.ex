@@ -91,7 +91,7 @@ defmodule MDEx.Fragment do
       iex> MDEx.Fragment.fragment?([])
       false
   """
-  @spec fragment?(t() | MDEx.Parser.document() | MDEx.InvalidInputError.input()) :: boolean()
+  @spec fragment?(t() | MDEx.Root.t() | MDEx.InvalidInputError.input()) :: boolean()
   def fragment?([node | _nodes]), do: fragment?(node)
   def fragment?(%module{}) when is_map_key(@node_modules, module), do: true
   def fragment?(_source), do: false

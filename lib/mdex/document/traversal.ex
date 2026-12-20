@@ -1,7 +1,7 @@
 defmodule MDEx.Document.Traversal do
   @moduledoc false
 
-  @typep tree :: MDEx.Parser.document() | MDEx.Parser.md_node()
+  @typep tree :: MDEx.Root.t() | MDEx.Parser.md_node()
 
   @spec traverse_and_update(tree(), (tree() -> tree() | :pop | nil)) :: tree() | :pop | nil
   def traverse_and_update(%{nodes: nodes} = doc, fun) do
@@ -80,7 +80,7 @@ defmodule MDEx.Document.Traversal do
     fun.(node, acc)
   end
 
-  @spec reduce(MDEx.Parser.md_node() | MDEx.Parser.document(), Enumerable.acc(), Enumerable.reducer()) :: Enumerable.result()
+  @spec reduce(MDEx.Parser.md_node() | MDEx.Root.t(), Enumerable.acc(), Enumerable.reducer()) :: Enumerable.result()
   def reduce(_node, {:halt, acc}, _fun), do: {:halted, acc}
   def reduce(node, {:suspend, acc}, fun), do: {:suspended, acc, &reduce(node, &1, fun)}
 

@@ -37,7 +37,7 @@ defmodule MDEx.Parser do
   and it fills in the `:document` of a `MDEx.DecodeError`.
 
   The root of a document is a map with `:nodes` and `:sourcepos`, see
-  `t:document/0`. MDEx passes its `MDEx.Document` struct, and the parser reads
+  `t:MDEx.Root.t/0`. MDEx passes its `MDEx.Document` struct, and the parser reads
   only those two keys.
 
   The options are an `MDEx.Options` struct. `c:validate_options/1` returns it,
@@ -56,7 +56,7 @@ defmodule MDEx.Parser do
   returns `MDEx.DecodeError`.
   """
   @type md_node ::
-          document()
+          MDEx.Root.t()
           | MDEx.FrontMatter.t()
           | MDEx.BlockQuote.t()
           | MDEx.List.t()
@@ -114,23 +114,6 @@ defmodule MDEx.Parser do
           | MDEx.BlockDirective.t()
           | MDEx.HeexBlock.t()
           | MDEx.HeexInline.t()
-
-  @typedoc """
-  A value kept by a caller on its own document root, such as the `:options`,
-  `:buffer`, `:steps` and `:private` of `MDEx.Document`. A parser ignores it.
-  """
-  @type root_field :: module() | boolean() | keyword() | [String.t()] | [{atom(), function()}] | map()
-
-  @typedoc """
-  The root of a document. `c:parse_document/2` returns a map with only
-  `:nodes` and `:sourcepos`, and the `document_to_*` callbacks read only these
-  two keys, so they accept an `MDEx.Document` struct as is.
-  """
-  @type document :: %{
-          required(:nodes) => [md_node()],
-          required(:sourcepos) => MDEx.Sourcepos.t(),
-          optional(atom()) => root_field()
-        }
 
   @typedoc """
   The options struct, which `c:validate_options/1` returns. MDEx validates
@@ -199,20 +182,20 @@ defmodule MDEx.Parser do
   @callback validate_options!(options_input()) :: options()
 
   @doc """
-  Parses Markdown into a `t:document/0` with only `:nodes` and `:sourcepos`.
+  Parses Markdown into a `t:MDEx.Root.t/0` with only `:nodes` and `:sourcepos`.
 
   It returns `{:error, %NimbleOptions.ValidationError{}}` for invalid options and
   `{:error, %MDEx.InvalidInputError{reason: :invalid_type}}` for a source that is not a string,
   and raises for neither.
   """
   @callback parse_document(markdown :: String.t(), options()) ::
-              {:ok, document()} | {:error, NimbleOptions.ValidationError.t() | markdown_error()}
+              {:ok, MDEx.Root.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error()}
 
   @doc """
   Same as `c:parse_document/2` but returns the document, and raises the exception
   that `c:parse_document/2` returns.
   """
-  @callback parse_document!(markdown :: String.t(), options()) :: document()
+  @callback parse_document!(markdown :: String.t(), options()) :: MDEx.Root.t()
 
   @doc """
   Renders Markdown, a document, a node or a non-empty list of nodes as HTML.
@@ -226,13 +209,13 @@ defmodule MDEx.Parser do
   such as `[]` or a struct that is neither a node nor `MDEx.Document`,
   and raises for neither.
   """
-  @callback to_html(source :: String.t() | document() | MDEx.Fragment.t(), options()) ::
+  @callback to_html(source :: String.t() | MDEx.Root.t() | MDEx.Fragment.t(), options()) ::
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error() | document_error()}
 
   @doc """
   Same as `c:to_html/2` but returns the string, and raises the exception that `c:to_html/2` returns.
   """
-  @callback to_html!(source :: String.t() | document() | MDEx.Fragment.t(), options()) :: String.t()
+  @callback to_html!(source :: String.t() | MDEx.Root.t() | MDEx.Fragment.t(), options()) :: String.t()
 
   @doc """
   Renders Markdown, a document, a node or a non-empty list of nodes as CommonMark XML.
@@ -246,13 +229,13 @@ defmodule MDEx.Parser do
   such as `[]` or a struct that is neither a node nor `MDEx.Document`,
   and raises for neither.
   """
-  @callback to_xml(source :: String.t() | document() | MDEx.Fragment.t(), options()) ::
+  @callback to_xml(source :: String.t() | MDEx.Root.t() | MDEx.Fragment.t(), options()) ::
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error() | document_error()}
 
   @doc """
   Same as `c:to_xml/2` but returns the string, and raises the exception that `c:to_xml/2` returns.
   """
-  @callback to_xml!(source :: String.t() | document() | MDEx.Fragment.t(), options()) :: String.t()
+  @callback to_xml!(source :: String.t() | MDEx.Root.t() | MDEx.Fragment.t(), options()) :: String.t()
 
   @doc """
   Renders a document, a node or a non-empty list of nodes as CommonMark.
@@ -266,14 +249,14 @@ defmodule MDEx.Parser do
   such as Markdown, `[]` or a struct that is neither a node nor `MDEx.Document`,
   and raises for neither.
   """
-  @callback to_markdown(document() | MDEx.Fragment.t(), options()) ::
+  @callback to_markdown(MDEx.Root.t() | MDEx.Fragment.t(), options()) ::
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | document_error()}
 
   @doc """
   Same as `c:to_markdown/2` but returns the string, and raises the exception that
   `c:to_markdown/2` returns.
   """
-  @callback to_markdown!(document() | MDEx.Fragment.t(), options()) :: String.t()
+  @callback to_markdown!(MDEx.Root.t() | MDEx.Fragment.t(), options()) :: String.t()
 
   @doc """
   Turns heading text into the anchor returned by `MDEx.anchorize/1`. Returns an

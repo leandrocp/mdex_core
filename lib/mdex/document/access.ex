@@ -16,7 +16,7 @@ defmodule MDEx.Document.Access do
     end
   end
 
-  @typep tree :: MDEx.Parser.document() | MDEx.Parser.md_node()
+  @typep tree :: MDEx.Root.t() | MDEx.Parser.md_node()
   @typep selector :: MDEx.Parser.md_node() | atom() | (MDEx.Parser.md_node() -> boolean()) | integer()
   @typep updater :: (MDEx.Parser.md_node() -> {MDEx.Parser.md_node() | nil, MDEx.Parser.md_node() | :pop})
 
@@ -173,7 +173,7 @@ defmodule MDEx.Document.Access do
   end
 
   @doc false
-  @spec struct_match?(MDEx.Parser.md_node() | MDEx.Parser.document(), MDEx.Parser.md_node()) :: boolean()
+  @spec struct_match?(MDEx.Parser.md_node() | MDEx.Root.t(), MDEx.Parser.md_node()) :: boolean()
   def struct_match?(%mod{} = node, %mod{} = selector) do
     defaults = struct(mod)
 
