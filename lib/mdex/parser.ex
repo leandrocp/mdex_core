@@ -116,13 +116,6 @@ defmodule MDEx.Parser do
           | MDEx.HeexInline.t()
 
   @typedoc """
-  A node, or a non-empty list of nodes, that `c:to_html/2`, `c:to_xml/2` and
-  `c:to_markdown/2` render as a document that holds them. `fragment?/1` tells
-  it apart from a document.
-  """
-  @type fragment :: md_node() | [md_node(), ...]
-
-  @typedoc """
   A value kept by a caller on its own document root, such as the `:options`,
   `:buffer`, `:steps` and `:private` of `MDEx.Document`. A parser ignores it.
   """
@@ -233,13 +226,13 @@ defmodule MDEx.Parser do
   such as `[]` or a struct that is neither a node nor `MDEx.Document`,
   and raises for neither.
   """
-  @callback to_html(source :: String.t() | document() | fragment(), options()) ::
+  @callback to_html(source :: String.t() | document() | MDEx.Fragment.t(), options()) ::
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error() | document_error()}
 
   @doc """
   Same as `c:to_html/2` but returns the string, and raises the exception that `c:to_html/2` returns.
   """
-  @callback to_html!(source :: String.t() | document() | fragment(), options()) :: String.t()
+  @callback to_html!(source :: String.t() | document() | MDEx.Fragment.t(), options()) :: String.t()
 
   @doc """
   Renders Markdown, a document, a node or a non-empty list of nodes as CommonMark XML.
@@ -253,13 +246,13 @@ defmodule MDEx.Parser do
   such as `[]` or a struct that is neither a node nor `MDEx.Document`,
   and raises for neither.
   """
-  @callback to_xml(source :: String.t() | document() | fragment(), options()) ::
+  @callback to_xml(source :: String.t() | document() | MDEx.Fragment.t(), options()) ::
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | markdown_error() | document_error()}
 
   @doc """
   Same as `c:to_xml/2` but returns the string, and raises the exception that `c:to_xml/2` returns.
   """
-  @callback to_xml!(source :: String.t() | document() | fragment(), options()) :: String.t()
+  @callback to_xml!(source :: String.t() | document() | MDEx.Fragment.t(), options()) :: String.t()
 
   @doc """
   Renders a document, a node or a non-empty list of nodes as CommonMark.
@@ -273,14 +266,14 @@ defmodule MDEx.Parser do
   such as Markdown, `[]` or a struct that is neither a node nor `MDEx.Document`,
   and raises for neither.
   """
-  @callback to_markdown(document() | fragment(), options()) ::
+  @callback to_markdown(document() | MDEx.Fragment.t(), options()) ::
               {:ok, String.t()} | {:error, NimbleOptions.ValidationError.t() | document_error()}
 
   @doc """
   Same as `c:to_markdown/2` but returns the string, and raises the exception that
   `c:to_markdown/2` returns.
   """
-  @callback to_markdown!(document() | fragment(), options()) :: String.t()
+  @callback to_markdown!(document() | MDEx.Fragment.t(), options()) :: String.t()
 
   @doc """
   Turns heading text into the anchor returned by `MDEx.anchorize/1`. Returns an
@@ -304,93 +297,4 @@ defmodule MDEx.Parser do
   raise `NimbleOptions.ValidationError` with the key and message `MDEx.safe_html/2` raises.
   """
   @callback safe_html(html :: String.t(), safe_html_options()) :: String.t()
-
-  @node_modules Map.from_keys(
-                  [
-                    MDEx.FrontMatter,
-                    MDEx.BlockQuote,
-                    MDEx.List,
-                    MDEx.ListItem,
-                    MDEx.DescriptionList,
-                    MDEx.DescriptionItem,
-                    MDEx.DescriptionTerm,
-                    MDEx.DescriptionDetails,
-                    MDEx.CodeBlock,
-                    MDEx.HtmlBlock,
-                    MDEx.Paragraph,
-                    MDEx.Heading,
-                    MDEx.ThematicBreak,
-                    MDEx.FootnoteDefinition,
-                    MDEx.FootnoteReference,
-                    MDEx.Table,
-                    MDEx.TableRow,
-                    MDEx.TableCell,
-                    MDEx.Text,
-                    MDEx.TaskItem,
-                    MDEx.SoftBreak,
-                    MDEx.LineBreak,
-                    MDEx.Code,
-                    MDEx.HtmlInline,
-                    MDEx.Raw,
-                    MDEx.Emph,
-                    MDEx.Strong,
-                    MDEx.Strikethrough,
-                    MDEx.Highlight,
-                    MDEx.Insert,
-                    MDEx.Superscript,
-                    MDEx.Link,
-                    MDEx.Image,
-                    MDEx.ShortCode,
-                    MDEx.Math,
-                    MDEx.MultilineBlockQuote,
-                    MDEx.Escaped,
-                    MDEx.WikiLink,
-                    MDEx.Underline,
-                    MDEx.Subscript,
-                    MDEx.SpoileredText,
-                    MDEx.Subtext,
-                    MDEx.EscapedTag,
-                    MDEx.Alert,
-                    MDEx.Callout,
-                    MDEx.CalloutTitle,
-                    MDEx.CommentInline,
-                    MDEx.MultilineComment,
-                    MDEx.BlockId,
-                    MDEx.LinkReferenceDefinition,
-                    MDEx.GridTable,
-                    MDEx.GridTableRow,
-                    MDEx.GridTableCell,
-                    MDEx.MathBlock,
-                    MDEx.BlockDirective,
-                    MDEx.HeexBlock,
-                    MDEx.HeexInline
-                  ],
-                  true
-                )
-
-  @doc """
-  Returns `true` for a node struct, such as `%MDEx.Heading{}`, or for a list
-  whose first element is one, and `false` for anything else, including a
-  document and `[]`.
-
-  A parser calls it to tell a `t:fragment/0` from a document.
-
-  ## Examples
-
-      iex> MDEx.Parser.fragment?(%MDEx.Heading{level: 1, nodes: [%MDEx.Text{literal: "Hi"}]})
-      true
-
-      iex> MDEx.Parser.fragment?([%MDEx.Text{literal: "a"}, %MDEx.Text{literal: "b"}])
-      true
-
-      iex> MDEx.Parser.fragment?(%{nodes: [], sourcepos: %MDEx.Sourcepos{}})
-      false
-
-      iex> MDEx.Parser.fragment?([])
-      false
-  """
-  @spec fragment?(fragment() | document() | MDEx.InvalidInputError.input()) :: boolean()
-  def fragment?([node | _nodes]), do: fragment?(node)
-  def fragment?(%module{}) when is_map_key(@node_modules, module), do: true
-  def fragment?(_source), do: false
 end

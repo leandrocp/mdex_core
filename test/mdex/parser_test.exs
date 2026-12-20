@@ -3,8 +3,6 @@ defmodule MDEx.ParserTest do
 
   import ExUnit.CaptureIO
 
-  doctest MDEx.Parser
-
   @non_bang [
     validate_options: 1,
     parse_document: 2,

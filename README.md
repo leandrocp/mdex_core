@@ -7,7 +7,7 @@ The contract between [MDEx](https://github.com/leandrocp/mdex) and the Markdown 
 
 MDExCore holds:
 
-- `MDEx.Parser`, the behaviour implemented by a parser
+- `MDEx.Parser`, the behaviour implemented by a parser, and `MDEx.Fragment`, the node or list of nodes a parser renders as a document
 - the node structs, such as `MDEx.Heading` and `MDEx.Text`, with `Access` and `Enumerable` on each node
 - the exceptions returned by a parser, such as `MDEx.InvalidInputError` and `MDEx.DecodeError`
 - `priv/options.exs`, the `extension`, `parse` and `render` options accepted by every parser
