@@ -2,7 +2,7 @@ defmodule MDEx.Fragment do
   @moduledoc """
   A node, or a non-empty list of nodes, that `c:MDEx.Parser.to_html/2`,
   `c:MDEx.Parser.to_xml/2` and `c:MDEx.Parser.to_markdown/2` render as a
-  document that holds them. `fragment?/1` tells it apart from a document.
+  document that holds them. The guard `is_fragment/1` tells it apart from a document.
   """
 
   @type t :: MDEx.Parser.md_node() | [MDEx.Parser.md_node(), ...]
@@ -70,29 +70,36 @@ defmodule MDEx.Fragment do
                   true
                 )
 
-  @doc """
-  Returns `true` for a node struct, such as `%MDEx.Heading{}`, or for a list
-  whose first element is one, and `false` for anything else, including a
-  document and `[]`.
+  defguardp is_md_node(term) when is_struct(term) and is_map_key(@node_modules, :erlang.map_get(:__struct__, term))
 
-  A parser calls it to tell a `t:t/0` from a document.
+  @doc """
+  Returns `true` for a node struct, such as `%MDEx.Heading{}`, or for a
+  non-empty list whose first element is one, and `false` for anything else,
+  including a document, `[]` and a list whose first element is a list.
+
+  A parser uses it to tell a `t:t/0` from a document. Import it, or require
+  `MDEx.Fragment`, before you call it:
+
+      import MDEx.Fragment, only: [is_fragment: 1]
+
+      def render(source) when is_fragment(source), do: wrap(source)
 
   ## Examples
 
-      iex> MDEx.Fragment.fragment?(%MDEx.Heading{level: 1, nodes: [%MDEx.Text{literal: "Hi"}]})
+      iex> MDEx.Fragment.is_fragment(%MDEx.Heading{level: 1, nodes: [%MDEx.Text{literal: "Hi"}]})
       true
 
-      iex> MDEx.Fragment.fragment?([%MDEx.Text{literal: "a"}, %MDEx.Text{literal: "b"}])
+      iex> MDEx.Fragment.is_fragment([%MDEx.Text{literal: "a"}, %MDEx.Text{literal: "b"}])
       true
 
-      iex> MDEx.Fragment.fragment?(%{nodes: [], sourcepos: %MDEx.Sourcepos{}})
+      iex> MDEx.Fragment.is_fragment(%{nodes: [], sourcepos: %MDEx.Sourcepos{}})
       false
 
-      iex> MDEx.Fragment.fragment?([])
+      iex> MDEx.Fragment.is_fragment([])
+      false
+
+      iex> MDEx.Fragment.is_fragment([[%MDEx.Text{literal: "a"}]])
       false
   """
-  @spec fragment?(t() | MDEx.Root.t() | MDEx.InvalidInputError.input()) :: boolean()
-  def fragment?([node | _nodes]), do: fragment?(node)
-  def fragment?(%module{}) when is_map_key(@node_modules, module), do: true
-  def fragment?(_source), do: false
+  defguard is_fragment(term) when is_md_node(term) or (is_list(term) and term != [] and is_md_node(hd(term)))
 end
