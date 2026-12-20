@@ -377,7 +377,16 @@ defmodule MDEx.Options do
       {:ok, options} ->
         grouped = Enum.map(options, &group/1)
 
-        case Enum.find(grouped, fn {_key, value} -> is_list(value) and List.improper?(value) end) do
+        case Enum.find(grouped, fn {key, value} -> (is_list(value) and List.improper?(value)) or (key in @groups and is_struct(value)) end) do
+          {key, %module{}} ->
+            {:error,
+             %NimbleOptions.ValidationError{
+               key: key,
+               keys_path: [],
+               value: module,
+               message: "expected a keyword list, a map with atom keys or nil for #{inspect(key)}, got a %#{inspect(module)}{} struct"
+             }}
+
           nil ->
             with {:ok, validated} <- NimbleOptions.validate(grouped, @schema),
                  {:ok, sanitize} <- sanitize(Keyword.fetch!(validated, :sanitize)) do
@@ -505,7 +514,7 @@ defmodule MDEx.Options do
   end
 
   @spec group({value(), value()}) :: {value(), value()}
-  defp group({key, value}) when key in @groups and (is_list(value) or is_map(value) or is_nil(value)) do
+  defp group({key, value}) when key in @groups and (is_list(value) or (is_map(value) and not is_struct(value)) or is_nil(value)) do
     case to_keyword(value) do
       {:ok, keyword} -> {key, keyword}
       :error -> {key, value}

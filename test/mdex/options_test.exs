@@ -67,6 +67,15 @@ defmodule MDEx.OptionsTest do
     assert_raise NimbleOptions.ValidationError, message, fn -> Options.validate!(%URI{}) end
   end
 
+  test "a struct as a group is refused by its module name" do
+    for group <- @groups do
+      message = "expected a keyword list, a map with atom keys or nil for #{inspect(group)}, got a %URI{} struct"
+
+      assert {^group, {:error, %NimbleOptions.ValidationError{keys_path: [], key: ^group, value: URI, message: ^message}}} =
+               {group, Options.validate([{group, %URI{host: "secret.example"}}])}
+    end
+  end
+
   test "a sanitize keyword list or map holds every sanitize option after validation" do
     defaults = Map.new(Options.default_sanitize_options())
 
