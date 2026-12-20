@@ -134,6 +134,34 @@ defmodule MDEx.OptionsTest do
     end
   end
 
+  test "sanitize options that panic ammonia are refused with the conflict and its correction" do
+    for {given, expected} <- [
+          {[add_generic_attributes: ["rel"]], "`rel` is allowed on every tag by :generic_attributes"},
+          {[add_tag_attributes: %{"a" => ["rel"]}], "`rel` is allowed on `a` by :tag_attributes"},
+          {[set_tag_attribute_value: %{"a" => %{"rel" => "x"}}], "`rel` is set on `a` by :set_tag_attribute_values"},
+          {[allowed_classes: %{"a" => ["k"]}, add_generic_attributes: ["class"]], "`class` is allowed on every tag by :generic_attributes"},
+          {[allowed_classes: %{"a" => ["k"]}, add_tag_attributes: %{"a" => ["class"]}], "`class` is allowed on `a` by :tag_attributes"},
+          {[add_tags: ["script"]], "`script` is in :tags and in :clean_content_tags"},
+          {[add_clean_content_tags: ["p"]], "`p` is in :tags and in :clean_content_tags"},
+          {[add_tag_attributes: %{"script" => ["src"]}, rm_tag_attributes: %{"script" => ["src"]}],
+           "`script` is in :clean_content_tags and has an entry"}
+        ] do
+      assert {^given, {:error, %NimbleOptions.ValidationError{keys_path: [], key: :sanitize} = error}} = {given, Options.validate(sanitize: given)}
+      assert Exception.message(error) =~ expected
+    end
+
+    for given <- [
+          [add_generic_attributes: ["rel"], link_rel: nil],
+          [set_tag_attribute_value: %{"a" => %{"rel" => "x"}}, rm_set_tag_attribute_value: %{"a" => "rel"}],
+          [allowed_classes: %{"code" => ["language-elixir"]}],
+          [add_tags: ["script"], rm_clean_content_tags: ["script"]],
+          [add_tags: ["style"], rm_clean_content_tags: ["style"]],
+          [rm_tags: ["p"], add_clean_content_tags: ["p"]]
+        ] do
+      assert {given, {:ok, _sanitize}} = {given, Options.validate_sanitize(given)}
+    end
+  end
+
   test "validate_sanitize/1 returns what validate/1 puts in the struct" do
     for given <- [nil, false, :clean, [], [add_tags: ["video"]], %{link_rel: nil}, [nope: 1], [add_tags: 1], "x", %{"a" => 1}] do
       expected =

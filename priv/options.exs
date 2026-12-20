@@ -766,6 +766,8 @@
     {[sanitize: [add_tags: "video"]], {:error, [:sanitize], :add_tags}},
     {[sanitize: [add_tags: [<<255>>]]], {:error, [:sanitize], :add_tags}},
     {[sanitize: [url_relative: {:nope, "x"}]], {:error, [:sanitize], :url_relative}},
+    {[sanitize: [add_tags: ["script"]]], {:error, [], :sanitize}},
+    {[sanitize: [add_tags: ["script"], rm_clean_content_tags: ["script"]]], :ok},
     {[extension: [table: nil]], {:error, [:extension], :table}},
     {[extension: [table: 1]], {:error, [:extension], :table}},
     {[extension: [table: true], extension: [table: 1]], {:error, [:extension], :table}},

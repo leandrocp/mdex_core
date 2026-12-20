@@ -53,6 +53,16 @@ defmodule MDEx.Options do
   @sanitize_key_schemas Map.new(sanitize_schema, fn {key, spec} -> {key, NimbleOptions.new!([{key, spec}])} end)
   @default_sanitize_options contract.sanitize |> Enum.map(fn {key, spec} -> {key, spec[:default]} end) |> Enum.reverse()
   @default_sanitize Map.new(@default_sanitize_options)
+  @default_sanitize_sets %{
+    tags: MapSet.new(@default_sanitize.tags),
+    clean_content_tags: MapSet.new(@default_sanitize.clean_content_tags),
+    generic_attributes: MapSet.new(@default_sanitize.generic_attributes),
+    tag_attributes: Map.new(@default_sanitize.tag_attributes, fn {tag, values} -> {tag, MapSet.new(values)} end),
+    allowed_classes: %{}
+  }
+  @conflict_keys ~w(tags add_tags rm_tags clean_content_tags add_clean_content_tags rm_clean_content_tags generic_attributes add_generic_attributes
+                    rm_generic_attributes tag_attributes add_tag_attributes rm_tag_attributes allowed_classes add_allowed_classes rm_allowed_classes
+                    set_tag_attribute_values set_tag_attribute_value rm_set_tag_attribute_value link_rel)a
 
   group_schema = &Map.fetch!(@group_schemas, &1)
 
@@ -440,7 +450,16 @@ defmodule MDEx.Options do
 
       nil ->
         if valid_sanitize?(pairs, %{}) do
-          {:ok, Map.merge(sanitize_defaults(pairs), Map.new(pairs))}
+          sanitize = Map.merge(sanitize_defaults(pairs), Map.new(pairs))
+
+          case if(Enum.any?(pairs, fn {key, _value} -> key in @conflict_keys end), do: sanitize_conflict(sanitize)) do
+            nil ->
+              {:ok, sanitize}
+
+            message ->
+              {:error,
+               %NimbleOptions.ValidationError{key: :sanitize, keys_path: [], value: nil, message: "invalid value for :sanitize option: " <> message}}
+          end
         else
           {:error, error} = NimbleOptions.validate(pairs, @sanitize_schema)
           {:error, %{error | keys_path: [:sanitize | error.keys_path]}}
@@ -466,6 +485,80 @@ defmodule MDEx.Options do
   defp refused([_head | _tail]), do: "expected a proper list, got an improper list"
   defp refused(tuple) when is_tuple(tuple), do: tuple |> Tuple.to_list() |> refused()
   defp refused(_value), do: nil
+
+  @spec sanitize_conflict(sanitize_options()) :: String.t() | nil
+  defp sanitize_conflict(sanitize) do
+    tags = effective_set(sanitize, :tags, :add_tags, :rm_tags)
+    clean_content_tags = effective_set(sanitize, :clean_content_tags, :add_clean_content_tags, :rm_clean_content_tags)
+    generic_attributes = effective_set(sanitize, :generic_attributes, :add_generic_attributes, :rm_generic_attributes)
+    tag_attributes = effective_map(sanitize, :tag_attributes, :add_tag_attributes, :rm_tag_attributes)
+    allowed_classes = effective_map(sanitize, :allowed_classes, :add_allowed_classes, :rm_allowed_classes)
+
+    set_tag_attribute_values =
+      sanitize.set_tag_attribute_values
+      |> Map.merge(sanitize.set_tag_attribute_value, fn _tag, values, added -> Map.merge(values, added) end)
+      |> then(fn values ->
+        Enum.reduce(sanitize.rm_set_tag_attribute_value, values, fn {tag, attribute}, acc ->
+          if is_map_key(acc, tag), do: Map.update!(acc, tag, &Map.delete(&1, attribute)), else: acc
+        end)
+      end)
+
+    class_tags = allowed_classes |> Map.keys() |> Enum.sort()
+    clean_tags = clean_content_tags |> MapSet.to_list() |> Enum.sort()
+    link_rel? = sanitize.link_rel != nil
+
+    cond do
+      link_rel? and MapSet.member?(generic_attributes, "rel") ->
+        "`rel` is allowed on every tag by :generic_attributes while :link_rel sets it on links; remove `rel` or set `link_rel: nil`"
+
+      link_rel? and MapSet.member?(Map.get(tag_attributes, "a", MapSet.new()), "rel") ->
+        "`rel` is allowed on `a` by :tag_attributes while :link_rel sets it on links; remove `rel` or set `link_rel: nil`"
+
+      link_rel? and is_map_key(Map.get(set_tag_attribute_values, "a", %{}), "rel") ->
+        "`rel` is set on `a` by :set_tag_attribute_values while :link_rel sets it on links; remove it or set `link_rel: nil`"
+
+      class_tags != [] and MapSet.member?(generic_attributes, "class") ->
+        "`class` is allowed on every tag by :generic_attributes while :allowed_classes filters classes; remove `class` from :generic_attributes"
+
+      tag = Enum.find(class_tags, &MapSet.member?(Map.get(tag_attributes, &1, MapSet.new()), "class")) ->
+        "`class` is allowed on `#{tag}` by :tag_attributes while :allowed_classes filters its classes; remove `class` from :tag_attributes for `#{tag}`"
+
+      tag = Enum.find(clean_tags, &MapSet.member?(tags, &1)) ->
+        "`#{tag}` is in :tags and in :clean_content_tags; remove it from one of them"
+
+      tag = Enum.find(clean_tags, &is_map_key(tag_attributes, &1)) ->
+        "`#{tag}` is in :clean_content_tags and has an entry in :tag_attributes; remove one of them"
+
+      true ->
+        nil
+    end
+  end
+
+  @spec effective_set(sanitize_options(), atom(), atom(), atom()) :: MapSet.t(String.t())
+  defp effective_set(sanitize, set, add, rm) do
+    base = Map.fetch!(sanitize, set)
+    base = if base === Map.fetch!(@default_sanitize, set), do: Map.fetch!(@default_sanitize_sets, set), else: MapSet.new(base)
+    base |> MapSet.union(MapSet.new(Map.fetch!(sanitize, add))) |> MapSet.difference(MapSet.new(Map.fetch!(sanitize, rm)))
+  end
+
+  @spec effective_map(sanitize_options(), atom(), atom(), atom()) :: %{optional(String.t()) => MapSet.t(String.t())}
+  defp effective_map(sanitize, set, add, rm) do
+    base = Map.fetch!(sanitize, set)
+
+    base =
+      if base === Map.fetch!(@default_sanitize, set),
+        do: Map.fetch!(@default_sanitize_sets, set),
+        else: Map.new(base, fn {tag, values} -> {tag, MapSet.new(values)} end)
+
+    added =
+      Enum.reduce(Map.fetch!(sanitize, add), base, fn {tag, values}, acc ->
+        Map.update(acc, tag, MapSet.new(values), &MapSet.union(&1, MapSet.new(values)))
+      end)
+
+    Enum.reduce(Map.fetch!(sanitize, rm), added, fn {tag, values}, acc ->
+      if is_map_key(acc, tag), do: Map.update!(acc, tag, &MapSet.difference(&1, MapSet.new(values))), else: acc
+    end)
+  end
 
   @spec valid_sanitize?([{atom(), value()}], %{optional(atom()) => true}) :: boolean()
   defp valid_sanitize?([], _seen), do: true
