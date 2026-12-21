@@ -7,10 +7,10 @@ The contract between [MDEx](https://github.com/leandrocp/mdex) and the Markdown 
 
 ## Installation
 
-An application adds `mdex` and a parser package to its dependencies. MDEx uses the first-party parser installed by the application, and `config/config.exs` selects a third-party parser:
+An application adds `mdex` and a parser package to its dependencies. MDEx uses the parser installed by the application, and `config/config.exs` selects one:
 
 ```elixir
-config :mdex, parser: MyParser
+config :mdex, parser: MDExPure
 ```
 
 A parser package adds `mdex_core` to its dependencies and implements `MDEx.Parser`:
@@ -23,7 +23,7 @@ def deps do
 end
 ```
 
-mdex_core needs MDEx 0.16.0 or later in the same application. MDEx 0.15 defines the same modules, so `mix release` stops with `Duplicated modules`.
+mdex_core needs MDEx 0.16.0 or later.
 
 ## License
 
