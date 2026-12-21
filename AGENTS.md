@@ -15,3 +15,4 @@ mdex_core is the contract shared by MDEx, mdex_native and mdex_pure: the `MDEx.P
 - An exception returned by a parser is one of the types in `MDEx.Parser.markdown_error/0` and `MDEx.Parser.document_error/0`. Keep each `message/1` stable, because applications match on it in logs and tests.
 - ex_doc is a dev dependency, configured in `docs/0` of `mix.exs`. Build the docs with `mix docs`, which writes them to `doc/`.
 - Each test checks one behaviour, and its name says that behaviour. Never put several scenarios in one test.
+- A release pull request, such as the one `leandrocp/github-actions/elixir-release` opens, ends its description with `Diff: [vPREV...SHA](https://github.com/OWNER/REPO/compare/vPREV...SHA)`, a compare link from the previous release tag to the head commit of the release pull request. No release action runs in this repository; write the line by hand, and update it at each push.
