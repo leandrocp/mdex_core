@@ -14,3 +14,4 @@ mdex_core is the contract shared by MDEx, mdex_native and mdex_pure: the `MDEx.P
 - A new callback, a new option, a changed node field or a changed exception field is a breaking change for every parser and needs a new minor version. Before releasing it, run the MDEx suite on mdex_native and on mdex_pure with this checkout through `MDEX_CORE_PATH`.
 - An exception returned by a parser is one of the types in `MDEx.Parser.markdown_error/0` and `MDEx.Parser.document_error/0`. Keep each `message/1` stable, because applications match on it in logs and tests.
 - ex_doc is a dev dependency, configured in `docs/0` of `mix.exs`. Build the docs with `mix docs`, which writes them to `doc/`.
+- Each test checks one behaviour, and its name says that behaviour. Never put several scenarios in one test.
