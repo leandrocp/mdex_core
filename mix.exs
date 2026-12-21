@@ -10,7 +10,7 @@ defmodule MDExCore.MixProject do
       version: @version,
       elixir: "~> 1.16",
       deps: deps(),
-      description: "The MDEx parser behaviour, node structs, exceptions and options contract",
+      description: "MDEx core behaviors and options",
       package: package(),
       docs: docs(),
       source_url: @source_url
