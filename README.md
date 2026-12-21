@@ -26,7 +26,7 @@ A parser package adds `mdex_core` to its dependencies and implements `MDEx.Parse
 ```elixir
 def deps do
   [
-    {:mdex_core, "~> 0.1.0"}
+    {:mdex_core, "~> 0.1"}
   ]
 end
 ```
