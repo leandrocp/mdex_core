@@ -6,7 +6,9 @@ defmodule MDEx.Parser do
   An application adds `mdex` and a parser package to its dependencies.
   `config :mdex, parser:` in `config/config.exs` selects the parser:
 
-      config :mdex, parser: MDExPure
+      config :mdex, parser: MDExNative # or MDExPure
+
+  A custom parser is set the same way, for example `config :mdex, parser: MyParser`.
 
   Without the key, MDEx uses the first-party parser installed by the
   application, so a third-party parser always needs the key. When the
