@@ -12,7 +12,7 @@ defmodule MDExCore.MixProject do
       deps: deps(),
       description: "MDEx core behaviors and options",
       package: package(),
-      docs: docs(),
+      aliases: aliases(),
       source_url: @source_url
     ]
   end
@@ -23,36 +23,42 @@ defmodule MDExCore.MixProject do
     [
       licenses: ["Apache-2.0"],
       links: %{GitHub: @source_url, MDEx: "https://hex.pm/packages/mdex"},
-      files: ~w(lib priv mix.exs README.md CHANGELOG.md LICENSE NOTICE)
+      files: ~w(lib priv mix.exs docs.exs README.md CHANGELOG.md LICENSE NOTICE)
     ]
   end
 
   defp deps do
     [
       {:nimble_options, "~> 1.0"},
-      {:stream_data, "~> 1.0", only: :test},
-      {:ex_doc, ">= 0.0.0", only: :dev, runtime: false}
+      {:stream_data, "~> 1.0", only: :test}
     ]
   end
 
-  defp docs do
+  @spec aliases() :: [docs: ([String.t()] -> :ok)]
+  defp aliases do
     [
-      main: "readme",
-      source_ref: "v#{@version}",
-      extras: ["README.md", "CHANGELOG.md"],
-      groups_for_modules: [
-        Contract: [MDEx.Parser, MDEx.Fragment, MDEx.Root, MDEx.Options],
-        Exceptions: [
-          MDEx.InvalidInputError,
-          MDEx.DecodeError,
-          MDEx.InvalidSelector,
-          MDEx.ParseTimeExceededError,
-          MDEx.ParseMemoryExceededError,
-          MDEx.SyntaxHighlightError,
-          MDEx.UnsupportedOptionError
-        ],
-        Nodes: ~r/^MDEx\./
-      ]
+      docs: &build_docs/1
     ]
+  end
+
+  @spec build_docs([String.t()]) :: :ok
+  defp build_docs(_) do
+    Mix.Task.run("compile")
+    ex_doc = Path.join(Mix.path_for(:escripts), "ex_doc")
+
+    if not File.exists?(ex_doc) do
+      raise "cannot build docs because the ex_doc escript is not installed, " <>
+              "make sure to run `mix escript.install hex ex_doc` before"
+    end
+
+    args = ["MDExCore", @version, Mix.Project.compile_path()]
+
+    opts =
+      ~w[--main readme --source-ref v#{@version} --source-url #{@source_url} --config docs.exs]
+
+    case System.cmd(ex_doc, args ++ opts, into: IO.stream()) do
+      {_, 0} -> :ok
+      {_, status} -> Mix.raise("ex_doc failed with exit status #{status}")
+    end
   end
 end
