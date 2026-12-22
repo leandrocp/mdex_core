@@ -2,7 +2,7 @@ defmodule MDExCore.MixProject do
   use Mix.Project
 
   @source_url "https://github.com/leandrocp/mdex_core"
-  @version "0.1.0-dev"
+  @version "0.1.0"
 
   def project do
     [
@@ -23,7 +23,7 @@ defmodule MDExCore.MixProject do
     [
       licenses: ["Apache-2.0"],
       links: %{GitHub: @source_url, MDEx: "https://hex.pm/packages/mdex"},
-      files: ~w(lib priv mix.exs README.md LICENSE NOTICE)
+      files: ~w(lib priv mix.exs README.md CHANGELOG.md LICENSE NOTICE)
     ]
   end
 
@@ -38,8 +38,8 @@ defmodule MDExCore.MixProject do
   defp docs do
     [
       main: "readme",
-      source_ref: "main",
-      extras: ["README.md"],
+      source_ref: "v#{@version}",
+      extras: ["README.md", "CHANGELOG.md"],
       groups_for_modules: [
         Contract: [MDEx.Parser, MDEx.Fragment, MDEx.Root, MDEx.Options],
         Exceptions: [
