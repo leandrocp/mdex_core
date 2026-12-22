@@ -20,7 +20,7 @@ A parser package adds `mdex_core` to its dependencies and implements `MDEx.Parse
 ```elixir
 def deps do
   [
-    {:mdex_core, "~> 0.1"}
+    {:mdex_core, "~> 0.2"}
   ]
 end
 ```
