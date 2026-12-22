@@ -746,6 +746,8 @@
     {[render: [width: 0, ol_width: 18_446_744_073_709_551_615]], :ok},
     {[budget: [parse_time: 100, parse_memory: nil]], :ok},
     {[syntax_highlight: nil], :ok},
+    {[syntax_highlight: [engine: :makeup]], :ok},
+    {[syntax_highlight: [engine: :nope]], {:error, [], :syntax_highlight}},
     {[sanitize: nil], :ok},
     {[sanitize: false], :ok},
     {[extension: [nope: true]], {:error, [:extension], [:nope]}},

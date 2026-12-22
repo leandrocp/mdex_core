@@ -93,7 +93,7 @@ defmodule MDEx.Options do
               type: {:or, [{:custom, __MODULE__, :syntax_highlight, []}, nil, {:in, [false]}]},
               default: nil,
               doc:
-                "Syntax highlighting of code blocks, as a keyword list or a map with `:engine` (`:lumis` or `:syntect`), `:opts` and `:inline_code`. Only `:engine` and `:inline_code` are checked here, and the parser reads `:opts`."
+                "Syntax highlighting of code blocks, as a keyword list or a map with `:engine` (`:lumis`, `:syntect` or `:makeup`), `:opts` and `:inline_code`. Only `:engine` and `:inline_code` are checked here, and the parser reads `:opts`."
             ],
             sanitize: [
               type: {:custom, __MODULE__, :sanitize_value, []},
@@ -669,11 +669,12 @@ defmodule MDEx.Options do
   @spec syntax_highlight(value()) :: {:ok, keyword() | map()} | {:error, String.t()}
   def syntax_highlight(value) when is_list(value) or is_map(value) do
     with {:ok, keyword} <- to_keyword(value),
-         true <- Keyword.get(keyword, :engine) in [nil, :lumis, :syntect],
+         true <- Keyword.get(keyword, :engine) in [nil, :lumis, :syntect, :makeup],
          true <- Keyword.get(keyword, :inline_code) in [nil, true, false] do
       {:ok, value}
     else
-      _ -> {:error, "expected a keyword list or a map with :engine as :lumis or :syntect and :inline_code as a boolean, got: #{inspect(value)}"}
+      _ ->
+        {:error, "expected a keyword list or a map with :engine as :lumis, :syntect or :makeup and :inline_code as a boolean, got: #{inspect(value)}"}
     end
   end
 
