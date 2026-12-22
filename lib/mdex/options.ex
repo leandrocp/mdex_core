@@ -93,7 +93,7 @@ defmodule MDEx.Options do
               type: {:or, [{:custom, __MODULE__, :syntax_highlight, []}, nil, {:in, [false]}]},
               default: nil,
               doc:
-                "Syntax highlighting of code blocks, as a keyword list or a map with `:engine` (`:lumis`, `:syntect` or `:makeup`), `:opts` and `:inline_code`. Only `:engine` and `:inline_code` are checked here, and the parser reads `:opts`."
+                "Syntax highlighting of code blocks, as a keyword list or a map with `:engine` (`:lumis`, `:syntect` or `:makeup`), `:opts` and `:inline_code`. Only `:engine` and `:inline_code` are checked here, and the parser reads `:opts`. A parser returns `MDEx.SyntaxHighlightError` for an `:engine` it does not have."
             ],
             sanitize: [
               type: {:custom, __MODULE__, :sanitize_value, []},

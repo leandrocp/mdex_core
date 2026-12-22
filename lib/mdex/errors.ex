@@ -191,7 +191,7 @@ end
 
 defmodule MDEx.UnsupportedOptionError do
   @moduledoc """
-  The parser does not have an option that was set, such as `syntax_highlight:`.
+  The parser does not have an option that was set, such as a `budget:` limit.
 
   `:option` is the option and `:parser` the module of the parser.
   """
