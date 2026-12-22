@@ -213,5 +213,33 @@
    "<pre class=\"lumis\" style=\"color: #f8f8f2; background-color: #282a36;\"><code class=\"language-rust\" translate=\"no\" tabindex=\"0\"><span class=\"l-line\" data-line=\"1\"><span style=\"color: #8be9fd;\">fn</span> <span style=\"color: #50fa7b;\">a</span><span style=\"color: #f8f8f2;\">()</span> <span style=\"color: #f8f8f2;\">{}</span></span></code></pre>"},
   {"```rust\nfn a() {}\nfn b() {}\n```",
    [syntax_highlight: [engine: :lumis, opts: [inline_style: true, formatter: {:html_linked, [highlight_lines: %{lines: [2]}]}]]],
-   "<pre class=\"lumis\" style=\"color: #abb2bf; background-color: #282c34;\"><code class=\"language-rust\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" data-line=\"1\"><span style=\"color: #c678dd;\">fn</span> <span style=\"color: #61afef;\">a</span><span style=\"color: #d19a66;\">()</span> <span style=\"color: #d19a66;\">{}</span></span>\n<span class=\"l-line l-highlighted\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #282c34;\" data-line=\"2\"><span style=\"color: #c678dd;\">fn</span> <span style=\"color: #61afef;\">b</span><span style=\"color: #d19a66;\">()</span> <span style=\"color: #d19a66;\">{}</span></span></code></pre>"}
+   "<pre class=\"lumis\" style=\"color: #abb2bf; background-color: #282c34;\"><code class=\"language-rust\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" data-line=\"1\"><span style=\"color: #c678dd;\">fn</span> <span style=\"color: #61afef;\">a</span><span style=\"color: #d19a66;\">()</span> <span style=\"color: #d19a66;\">{}</span></span>\n<span class=\"l-line l-highlighted\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #282c34;\" data-line=\"2\"><span style=\"color: #c678dd;\">fn</span> <span style=\"color: #61afef;\">b</span><span style=\"color: #d19a66;\">()</span> <span style=\"color: #d19a66;\">{}</span></span></code></pre>"},
+  {"```rust\n// c\nfn a() {}\n```", [syntax_highlight: [engine: :lumis, opts: [formatter: {:terminal, [theme: "catppuccin_mocha"]}]]],
+   "<pre class=\"lumis\" style=\"color: #cdd6f4; background-color: #1e1e2e;\"><code class=\"language-rust\" translate=\"no\" tabindex=\"0\"><span class=\"l-line\" data-line=\"1\"><span style=\"color: #9399b2;\">// c</span></span>\n<span class=\"l-line\" data-line=\"2\"><span style=\"color: #cba6f7;\">fn</span> <span style=\"color: #89b4fa;\">a</span><span style=\"color: #9399b2;\">()</span> <span style=\"color: #9399b2;\">{}</span></span></code></pre>"},
+  {"`// c{:rust}`", [syntax_highlight: [engine: :lumis, opts: [formatter: {:terminal, [theme: "catppuccin_mocha"]}]]],
+   "<p><code class=\"lumis\" style=\"color: #cdd6f4; background-color: #1e1e2e;\"><span style=\"color: #9399b2;\">// c</span></code></p>"},
+  {"```rust\n// c\n```", [syntax_highlight: [engine: :lumis, opts: [formatter: :terminal]]],
+   "<pre class=\"lumis\" style=\"color: #abb2bf; background-color: #282c34;\"><code class=\"language-rust\" translate=\"no\" tabindex=\"0\"><span class=\"l-line\" data-line=\"1\"><span style=\"color: #7f848e;\">// c</span></span></code></pre>"},
+  {"```rust\nfn a() {}\nfn b() {}\n```",
+   [
+     syntax_highlight: [
+       engine: :lumis,
+       opts: [
+         inline_style: true,
+         formatter: {:html_multi_themes, [themes: [light: "github_light", dark: "dracula"], highlight_lines: %{lines: [2], style: "color: red;"}]}
+       ]
+     ]
+   ],
+   "<pre class=\"lumis\" style=\"color: #abb2bf; background-color: #282c34;\"><code class=\"language-rust\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" data-line=\"1\"><span style=\"color: #c678dd;\">fn</span> <span style=\"color: #61afef;\">a</span><span style=\"color: #d19a66;\">()</span> <span style=\"color: #d19a66;\">{}</span></span>\n<span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; color: red;\" data-line=\"2\"><span style=\"color: #c678dd;\">fn</span> <span style=\"color: #61afef;\">b</span><span style=\"color: #d19a66;\">()</span> <span style=\"color: #d19a66;\">{}</span></span></code></pre>"},
+  {"```rust\nfn a() {}\nfn b() {}\n```",
+   [
+     syntax_highlight: [
+       engine: :lumis,
+       opts: [
+         inline_style: true,
+         formatter: {:html_multi_themes, [themes: [light: "github_light", dark: "dracula"], highlight_lines: %{lines: [2], style: nil}]}
+       ]
+     ]
+   ],
+   "<pre class=\"lumis\" style=\"color: #abb2bf; background-color: #282c34;\"><code class=\"language-rust\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" data-line=\"1\"><span style=\"color: #c678dd;\">fn</span> <span style=\"color: #61afef;\">a</span><span style=\"color: #d19a66;\">()</span> <span style=\"color: #d19a66;\">{}</span></span>\n<span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top;\" data-line=\"2\"><span style=\"color: #c678dd;\">fn</span> <span style=\"color: #61afef;\">b</span><span style=\"color: #d19a66;\">()</span> <span style=\"color: #d19a66;\">{}</span></span></code></pre>"}
 ]
