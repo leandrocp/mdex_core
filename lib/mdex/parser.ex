@@ -131,7 +131,7 @@ defmodule MDEx.Parser do
           extension: keyword(),
           parse: keyword(),
           render: keyword(),
-          syntax_highlight: [engine: :lumis | :syntect, opts: keyword(), inline_code: boolean()] | nil,
+          syntax_highlight: [engine: :lumis | :syntect | :makeup, opts: keyword(), inline_code: boolean()] | nil,
           sanitize: {:custom, map()} | nil,
           budget: [parse_time: non_neg_integer() | nil, parse_memory: non_neg_integer() | nil] | nil
         ]
