@@ -276,8 +276,8 @@ defmodule MDEx.Parser do
   @doc """
   Sanitizes and escapes HTML for `MDEx.safe_html/2`. `sanitize:` takes what `MDEx.Options.validate_sanitize/1`
   takes: a keyword list or a map of sanitize options, merged over `default_sanitize_options/0` of `MDEx.Options`,
-  so `[]` gives the defaults, or `:clean`. `sanitize: false`, `sanitize: nil` and no `sanitize:` turn the sanitizer
-  off. `escape: [content: true]`
+  so `[]` gives the defaults, or `:clean`. No `sanitize:` means `default_sanitize_options/0` of `MDEx.Options`,
+  and `sanitize: false` or `sanitize: nil` turns the sanitizer off. `escape: [content: true]`
   escapes the whole sanitized string, and `escape: [curly_braces_in_code: true]` escapes `{` and `}` inside `<code>`.
   An unknown option, at the top level or inside `:escape`, or options that are not a keyword list,
   raise `NimbleOptions.ValidationError` with the key and message `MDEx.safe_html/2` raises.

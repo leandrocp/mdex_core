@@ -2,7 +2,7 @@
 
 ### Documentation
 
-- The `MDEx.Parser.safe_html/2` callback turns the sanitizer off when `sanitize:` is missing or `nil`.
+- The `MDEx.Parser.safe_html/2` callback uses `MDEx.Options.default_sanitize_options/0` when `sanitize:` is missing and turns the sanitizer off for `sanitize: nil`.
 
 ## 0.1.0 (2026-12-21)
 
