@@ -1,5 +1,9 @@
 # Changelog
 
+### Documentation
+
+- The `MDEx.Parser.safe_html/2` callback turns the sanitizer off when `sanitize:` is missing or `nil`.
+
 ## 0.1.0 (2026-12-21)
 
 ### Features
