@@ -256,7 +256,7 @@ defmodule MDEx.Options do
   def validate_sanitize(value) do
     case sanitize(value) do
       {:ok, sanitize} -> {:ok, sanitize}
-      _invalid -> with {:error, error} <- validate_with_schema(sanitize: value), do: {:error, error}
+      _invalid -> validate_with_schema(sanitize: value)
     end
   end
 
@@ -390,33 +390,7 @@ defmodule MDEx.Options do
   def validate_with_schema(options) do
     case if(is_nil(options), do: :error, else: to_keyword(options)) do
       {:ok, options} ->
-        grouped = Enum.map(options, &group/1)
-
-        case Enum.find(grouped, fn {key, value} -> (is_list(value) and List.improper?(value)) or (key in @groups and is_struct(value)) end) do
-          {key, %module{}} ->
-            {:error,
-             %NimbleOptions.ValidationError{
-               key: key,
-               keys_path: [],
-               value: module,
-               message: "expected a keyword list, a map with atom keys or nil for #{inspect(key)}, got a %#{inspect(module)}{} struct"
-             }}
-
-          nil ->
-            with {:ok, validated} <- NimbleOptions.validate(grouped, @schema),
-                 {:ok, sanitize} <- sanitize(Keyword.fetch!(validated, :sanitize)) do
-              {:ok, %{to_struct(validated) | sanitize: sanitize}}
-            end
-
-          {key, value} ->
-            {:error,
-             %NimbleOptions.ValidationError{
-               key: key,
-               keys_path: [],
-               value: value,
-               message: "expected a keyword list for #{inspect(key)}, got: #{inspect(value)}"
-             }}
-        end
+        options |> Enum.map(&group/1) |> validate_grouped()
 
       :error ->
         {:error,
@@ -424,6 +398,35 @@ defmodule MDEx.Options do
            keys_path: [],
            value: options,
            message: "expected a keyword list or a map with atom keys, got: #{inspect(options)}"
+         }}
+    end
+  end
+
+  @spec validate_grouped([{value(), value()}]) :: {:ok, t()} | {:error, NimbleOptions.ValidationError.t()}
+  defp validate_grouped(grouped) do
+    case Enum.find(grouped, fn {key, value} -> (is_list(value) and List.improper?(value)) or (key in @groups and is_struct(value)) end) do
+      {key, %module{}} ->
+        {:error,
+         %NimbleOptions.ValidationError{
+           key: key,
+           keys_path: [],
+           value: module,
+           message: "expected a keyword list, a map with atom keys or nil for #{inspect(key)}, got a %#{inspect(module)}{} struct"
+         }}
+
+      nil ->
+        with {:ok, validated} <- NimbleOptions.validate(grouped, @schema),
+             {:ok, sanitize} <- sanitize(Keyword.fetch!(validated, :sanitize)) do
+          {:ok, %{to_struct(validated) | sanitize: sanitize}}
+        end
+
+      {key, value} ->
+        {:error,
+         %NimbleOptions.ValidationError{
+           key: key,
+           keys_path: [],
+           value: value,
+           message: "expected a keyword list for #{inspect(key)}, got: #{inspect(value)}"
          }}
     end
   end
@@ -457,21 +460,7 @@ defmodule MDEx.Options do
 
       nil ->
         if valid_sanitize?(pairs, %{}) do
-          sanitize = Map.merge(sanitize_defaults(pairs), Map.new(pairs))
-
-          case if(Enum.any?(pairs, fn {key, _value} -> key in @conflict_keys end), do: sanitize_conflict(sanitize)) do
-            nil ->
-              {:ok, sanitize}
-
-            message ->
-              {:error,
-               %NimbleOptions.ValidationError{
-                 key: :sanitize,
-                 keys_path: [],
-                 value: Map.new(pairs),
-                 message: "invalid value for :sanitize option: " <> message
-               }}
-          end
+          pairs |> sanitize_defaults() |> Map.merge(Map.new(pairs)) |> check_sanitize_conflict(pairs)
         else
           {:error, error} = NimbleOptions.validate(pairs, @sanitize_schema)
           {:error, %{error | keys_path: [:sanitize | error.keys_path]}}
@@ -498,6 +487,23 @@ defmodule MDEx.Options do
   defp refused(tuple) when is_tuple(tuple), do: tuple |> Tuple.to_list() |> refused()
   defp refused(_value), do: nil
 
+  @spec check_sanitize_conflict(sanitize_options(), [{atom(), value()}]) :: {:ok, sanitize_options()} | {:error, NimbleOptions.ValidationError.t()}
+  defp check_sanitize_conflict(sanitize, pairs) do
+    message = if Enum.any?(pairs, fn {key, _value} -> key in @conflict_keys end), do: sanitize_conflict(sanitize)
+
+    if message do
+      {:error,
+       %NimbleOptions.ValidationError{
+         key: :sanitize,
+         keys_path: [],
+         value: Map.new(pairs),
+         message: "invalid value for :sanitize option: " <> message
+       }}
+    else
+      {:ok, sanitize}
+    end
+  end
+
   @spec sanitize_conflict(sanitize_options()) :: String.t() | nil
   defp sanitize_conflict(sanitize) do
     tags = effective_set(sanitize, :tags, :add_tags, :rm_tags)
@@ -506,35 +512,59 @@ defmodule MDEx.Options do
     tag_attributes = effective_map(sanitize, :tag_attributes, :add_tag_attributes, :rm_tag_attributes)
     allowed_classes = effective_map(sanitize, :allowed_classes, :add_allowed_classes, :rm_allowed_classes)
 
-    set_tag_attribute_values =
-      sanitize.set_tag_attribute_values
-      |> Map.merge(sanitize.set_tag_attribute_value, fn _tag, values, added -> Map.merge(values, added) end)
-      |> then(fn values ->
-        Enum.reduce(sanitize.rm_set_tag_attribute_value, values, fn {tag, attribute}, acc ->
-          if is_map_key(acc, tag), do: Map.update!(acc, tag, &Map.delete(&1, attribute)), else: acc
-        end)
-      end)
+    link_rel_conflict(sanitize, tags, generic_attributes, tag_attributes) ||
+      class_conflict(allowed_classes |> Map.keys() |> Enum.sort(), generic_attributes, tag_attributes) ||
+      clean_content_conflict(clean_content_tags |> MapSet.to_list() |> Enum.sort(), tags, tag_attributes)
+  end
 
-    class_tags = allowed_classes |> Map.keys() |> Enum.sort()
-    clean_tags = clean_content_tags |> MapSet.to_list() |> Enum.sort()
-    link_rel? = sanitize.link_rel != nil
+  @spec link_rel_conflict(sanitize_options(), MapSet.t(String.t()), MapSet.t(String.t()), %{optional(String.t()) => MapSet.t(String.t())}) ::
+          String.t() | nil
+  defp link_rel_conflict(%{link_rel: nil}, _tags, _generic_attributes, _tag_attributes), do: nil
 
+  defp link_rel_conflict(sanitize, tags, generic_attributes, tag_attributes) do
     cond do
-      link_rel? and MapSet.member?(generic_attributes, "rel") ->
+      MapSet.member?(generic_attributes, "rel") ->
         "`rel` is allowed on every tag by :generic_attributes while :link_rel sets it on links; remove `rel` or set `link_rel: nil`"
 
-      link_rel? and MapSet.member?(Map.get(tag_attributes, "a", MapSet.new()), "rel") ->
+      MapSet.member?(Map.get(tag_attributes, "a", MapSet.new()), "rel") ->
         "`rel` is allowed on `a` by :tag_attributes while :link_rel sets it on links; remove `rel` or set `link_rel: nil`"
 
-      link_rel? and MapSet.member?(tags, "a") and is_map_key(Map.get(set_tag_attribute_values, "a", %{}), "rel") ->
+      MapSet.member?(tags, "a") and is_map_key(Map.get(set_tag_attribute_values(sanitize), "a", %{}), "rel") ->
         "`rel` is set on `a` by :set_tag_attribute_values while :link_rel sets it on links; remove it or set `link_rel: nil`"
 
-      class_tags != [] and MapSet.member?(generic_attributes, "class") ->
+      true ->
+        nil
+    end
+  end
+
+  @spec set_tag_attribute_values(sanitize_options()) :: %{optional(String.t()) => %{optional(String.t()) => String.t()}}
+  defp set_tag_attribute_values(sanitize) do
+    values = Map.merge(sanitize.set_tag_attribute_values, sanitize.set_tag_attribute_value, fn _tag, values, added -> Map.merge(values, added) end)
+
+    Enum.reduce(sanitize.rm_set_tag_attribute_value, values, fn {tag, attribute}, acc ->
+      if is_map_key(acc, tag), do: Map.update!(acc, tag, &Map.delete(&1, attribute)), else: acc
+    end)
+  end
+
+  @spec class_conflict([String.t()], MapSet.t(String.t()), %{optional(String.t()) => MapSet.t(String.t())}) :: String.t() | nil
+  defp class_conflict([], _generic_attributes, _tag_attributes), do: nil
+
+  defp class_conflict(class_tags, generic_attributes, tag_attributes) do
+    cond do
+      MapSet.member?(generic_attributes, "class") ->
         "`class` is allowed on every tag by :generic_attributes while :allowed_classes filters classes; remove `class` from :generic_attributes"
 
       tag = Enum.find(class_tags, &MapSet.member?(Map.get(tag_attributes, &1, MapSet.new()), "class")) ->
         "`class` is allowed on `#{tag}` by :tag_attributes while :allowed_classes filters its classes; remove `class` from :tag_attributes for `#{tag}`"
 
+      true ->
+        nil
+    end
+  end
+
+  @spec clean_content_conflict([String.t()], MapSet.t(String.t()), %{optional(String.t()) => MapSet.t(String.t())}) :: String.t() | nil
+  defp clean_content_conflict(clean_tags, tags, tag_attributes) do
+    cond do
       tag = Enum.find(clean_tags, &MapSet.member?(tags, &1)) ->
         "`#{tag}` is in :tags and in :clean_content_tags; remove it from one of them"
 
@@ -593,17 +623,19 @@ defmodule MDEx.Options do
   @spec sanitize_defaults([{atom(), value()}]) :: sanitize_options()
   defp sanitize_defaults(pairs) do
     class_tags = for {key, classes} <- pairs, key in [:allowed_classes, :add_allowed_classes], tag <- Map.keys(classes), do: tag
+    without_class(class_tags)
+  end
 
-    if class_tags == [] do
-      @default_sanitize
-    else
-      tag_attributes =
-        Map.new(@default_sanitize.tag_attributes, fn {tag, attributes} ->
-          if tag in class_tags, do: {tag, List.delete(attributes, "class")}, else: {tag, attributes}
-        end)
+  @spec without_class([String.t()]) :: sanitize_options()
+  defp without_class([]), do: @default_sanitize
 
-      %{@default_sanitize | tag_attributes: tag_attributes}
-    end
+  defp without_class(class_tags) do
+    tag_attributes =
+      Map.new(@default_sanitize.tag_attributes, fn {tag, attributes} ->
+        if tag in class_tags, do: {tag, List.delete(attributes, "class")}, else: {tag, attributes}
+      end)
+
+    %{@default_sanitize | tag_attributes: tag_attributes}
   end
 
   @spec to_struct(keyword()) :: t()
