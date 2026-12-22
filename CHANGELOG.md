@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.1](https://github.com/leandrocp/mdex_core/compare/v0.2.0...v0.2.1) (2026-12-22)
+
+### Bug Fixes
+
+- Link the safe_html/2 callback and silence a test type warning
+
+### Documentation
+
+- Name the error for a missing syntax_highlight engine
+
 ## 0.2.0 (2026-12-22)
 
 ### Features
