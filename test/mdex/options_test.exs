@@ -69,7 +69,7 @@ defmodule MDEx.OptionsTest do
   end
 
   test "validate!/1 raises for a struct of another module with its module name" do
-    assert_raise NimbleOptions.ValidationError, @struct_message, fn -> Options.validate!(%URI{}) end
+    assert_raise NimbleOptions.ValidationError, @struct_message, fn -> Options.validate!(struct(URI, [])) end
   end
 
   test "a struct as a group is refused by its module name" do
