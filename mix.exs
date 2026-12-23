@@ -2,7 +2,7 @@ defmodule MDExCore.MixProject do
   use Mix.Project
 
   @source_url "https://github.com/leandrocp/mdex_core"
-  @version "0.2.1"
+  @version "0.2.2"
 
   def project do
     [

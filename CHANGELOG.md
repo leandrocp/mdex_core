@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.2](https://github.com/leandrocp/mdex_core/compare/v0.2.1...v0.2.2) (2026-12-23)
+
+### Other Changes
+
+- Add `priv/lumis.exs`, the HTML that a parser returns for `syntax_highlight: [engine: :lumis]`
+
 ## [0.2.1](https://github.com/leandrocp/mdex_core/compare/v0.2.0...v0.2.1) (2026-12-22)
 
 ### Bug Fixes
