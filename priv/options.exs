@@ -344,7 +344,7 @@
     ignore_empty_links: [
       type: :boolean,
       default: false,
-      doc: "Ignore empty links in input. Deprecated: use `parse: [ignore_empty_links: true]`. It still works and is removed in 2.0."
+      doc: "Ignore empty links in input. Deprecated: use `parse: [ignore_empty_links: true]` instead."
     ],
     gfm_quirks: [
       type: :boolean,
