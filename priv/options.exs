@@ -273,6 +273,11 @@
       default: false,
       doc: "Keep escaped characters as `MDEx.Escaped` nodes, so the renderers can tell them apart."
     ],
+    ignore_empty_links: [
+      type: :boolean,
+      default: false,
+      doc: "Ignore empty links in input."
+    ],
     sourcepos_chars: [
       type: :boolean,
       default: false,
@@ -339,7 +344,7 @@
     ignore_empty_links: [
       type: :boolean,
       default: false,
-      doc: "Ignore empty links in input."
+      doc: "Ignore empty links in input. Deprecated: use `parse: [ignore_empty_links: true]` instead."
     ],
     gfm_quirks: [
       type: :boolean,
@@ -743,6 +748,7 @@
     {%{extension: %{table: true}, render: %{list_style: :star}}, :ok},
     {[extension: nil, parse: nil, render: nil, budget: nil], :ok},
     {[extension: [header_id_prefix: nil, front_matter_delimiter: "---"]], :ok},
+    {[parse: [ignore_empty_links: true], render: [ignore_empty_links: true]], :ok},
     {[render: [width: 0, ol_width: 18_446_744_073_709_551_615]], :ok},
     {[budget: [parse_time: 100, parse_memory: nil]], :ok},
     {[syntax_highlight: nil], :ok},
