@@ -112,8 +112,7 @@
     math_latex_block: [
       type: :boolean,
       default: false,
-      doc:
-        "With `:math_latex`, parses `\\[` and `\\]` on their own lines as a display math block, `MDEx.MathBlock`."
+      doc: "With `:math_latex`, parses `\\[` and `\\]` on their own lines as a display math block, `MDEx.MathBlock`."
     ],
     math_code: [
       type: :boolean,
