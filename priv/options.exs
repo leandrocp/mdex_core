@@ -109,6 +109,12 @@
       default: false,
       doc: "Enables math using LaTeX-style `\\(...\\)` and `\\[...\\]` delimiters."
     ],
+    math_latex_block: [
+      type: :boolean,
+      default: false,
+      doc:
+        "With `:math_latex`, parses `\\[` and `\\]` on their own lines as a display math block, `MDEx.MathBlock`."
+    ],
     math_code: [
       type: :boolean,
       default: false,
