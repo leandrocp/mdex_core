@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0](https://github.com/leandrocp/mdex_core/compare/v0.2.2...v0.3.0) (2026-12-28)
+
+### Features
+
+- Add parse.ignore_empty_links in [\#7](https://github.com/leandrocp/mdex_core/pull/7)
+- Add extension.math_latex_block in [\#8](https://github.com/leandrocp/mdex_core/pull/8)
+- Add latex to MDEx.Math and MDEx.MathBlock in [\#9](https://github.com/leandrocp/mdex_core/pull/9)
+- **Breaking:** Parsers must require mdex_core 0.3.0 in [\#12](https://github.com/leandrocp/mdex_core/pull/12)
+
 ## [0.2.2](https://github.com/leandrocp/mdex_core/compare/v0.2.1...v0.2.2) (2026-12-23)
 
 ### Other Changes
