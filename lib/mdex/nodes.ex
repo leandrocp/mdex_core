@@ -572,18 +572,20 @@ end
 
 defmodule MDEx.Math do
   @moduledoc """
-  Inline math span.
+  Inline math span. `latex` records whether it used the LaTeX delimiters `\\(...\\)` instead of dollars.
   """
 
-  @type t :: %__MODULE__{dollar_math: boolean(), display_math: boolean(), literal: String.t()}
-  defstruct dollar_math: false, display_math: false, literal: "", sourcepos: %MDEx.Sourcepos{}
+  @type t :: %__MODULE__{dollar_math: boolean(), display_math: boolean(), latex: boolean(), literal: String.t()}
+  defstruct dollar_math: false, display_math: false, latex: false, literal: "", sourcepos: %MDEx.Sourcepos{}
   use MDEx.Document.Access
 end
 
 defmodule MDEx.MathBlock do
   @moduledoc """
   Display math between lines of only `$$`, enabled with
-  `extension: [math_dollars: true, math_dollars_block: true]`.
+  `extension: [math_dollars: true, math_dollars_block: true]`, or between lines of only
+  `\\[` and `\\]`, enabled with `extension: [math_latex: true, math_latex_block: true]`.
+  `latex` records whether the LaTeX delimiters were used.
 
   The literal is not parsed as Markdown. `closed` records whether a closing
   `$$` line was present; an unclosed block runs to the end of its container.
@@ -591,8 +593,8 @@ defmodule MDEx.MathBlock do
   Spec: https://comrak.ee/extensions/math-dollars-block.html
   """
 
-  @type t :: %__MODULE__{fence_offset: non_neg_integer(), literal: String.t(), closed: boolean()}
-  defstruct fence_offset: 0, literal: "", closed: true, sourcepos: %MDEx.Sourcepos{}
+  @type t :: %__MODULE__{fence_offset: non_neg_integer(), literal: String.t(), closed: boolean(), latex: boolean()}
+  defstruct fence_offset: 0, literal: "", closed: true, latex: false, sourcepos: %MDEx.Sourcepos{}
 end
 
 defmodule MDEx.MultilineBlockQuote do
