@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/leandrocp/mdex_core/compare/v0.3.0...v0.3.1) (2026-12-31)
+
+### Bug Fixes
+
+- Expect a fence theme to win over html_multi_themes in [\#13](https://github.com/leandrocp/mdex_core/pull/13)
+- Expect a highlighted line color for each Lumis theme in [\#14](https://github.com/leandrocp/mdex_core/pull/14)
+- Expect the light color before each light-dark() color in [\#15](https://github.com/leandrocp/mdex_core/pull/15)
+
 ## [0.3.0](https://github.com/leandrocp/mdex_core/compare/v0.2.2...v0.3.0) (2026-12-28)
 
 ### Features
