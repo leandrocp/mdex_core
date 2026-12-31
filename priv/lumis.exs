@@ -59,7 +59,33 @@
      render: [full_info_string: true],
      syntax_highlight: [engine: :lumis, opts: [formatter: {:html_multi_themes, [themes: [light: "github_light", dark: "github_dark"]]}]]
    ],
-   "<pre class=\"lumis lumis-themes github_dark github_light\" style=\"--lumis-dark:#e6edf3; --lumis-dark-bg:#0d1117; --lumis-light:#1f2328; --lumis-light-bg:#ffffff;\"><code class=\"language-elixir\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e7eaf0;\" data-line=\"1\"><span style=\"--lumis-dark:#ff7b72; --lumis-dark-font-style:normal; --lumis-dark-font-weight:normal; --lumis-dark-text-decoration:none; --lumis-light:#cf222e; --lumis-light-font-style:normal; --lumis-light-font-weight:normal; --lumis-light-text-decoration:none;\">fn</span> <span style=\"--lumis-dark:#d2a8ff; --lumis-dark-font-style:normal; --lumis-dark-font-weight:normal; --lumis-dark-text-decoration:none; --lumis-light:#6639ba; --lumis-light-font-style:normal; --lumis-light-font-weight:normal; --lumis-light-text-decoration:none;\">a</span><span style=\"--lumis-dark:#e6edf3; --lumis-dark-font-style:normal; --lumis-dark-font-weight:normal; --lumis-dark-text-decoration:none; --lumis-light:#1f2328; --lumis-light-font-style:normal; --lumis-light-font-weight:normal; --lumis-light-text-decoration:none;\">()</span> <span style=\"--lumis-dark:#e6edf3; --lumis-dark-font-style:normal; --lumis-dark-font-weight:normal; --lumis-dark-text-decoration:none; --lumis-light:#1f2328; --lumis-light-font-style:normal; --lumis-light-font-weight:normal; --lumis-light-text-decoration:none;\">{}</span></span></code></pre>"},
+   "<pre class=\"lumis\" style=\"color: #1f2328; background-color: #ffffff;\"><code class=\"language-elixir\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e7eaf0;\" data-line=\"1\"><span style=\"color: #cf222e;\">fn</span> <span style=\"color: #6639ba;\">a</span><span style=\"color: #1f2328;\">()</span> <span style=\"color: #1f2328;\">{}</span></span></code></pre>"},
+  {"```elixir theme=dracula pre_class=b\nfn a() {}\nfn b() {}\n```",
+   [
+     render: [full_info_string: true],
+     syntax_highlight: [
+       engine: :lumis,
+       opts: [
+         formatter:
+           {:html_multi_themes,
+            [
+              themes: [light: "github_light", dark: "github_dark"],
+              default_theme: "light-dark()",
+              pre_class: "a",
+              include_highlights: true,
+              highlight_lines: %{lines: [2]},
+              header: %{open_tag: "<figure>", close_tag: "</figure>"}
+            ]}
+       ]
+     ]
+   ],
+   "<figure><pre class=\"lumis b\" style=\"color: #f8f8f2; background-color: #282a36;\"><code class=\"language-elixir\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" data-line=\"1\"><span data-highlight=\"keyword\" style=\"color: #ff79c6;\">fn</span> <span data-highlight=\"variable\" style=\"color: #f8f8f2;\">a</span><span data-highlight=\"punctuation.bracket\" style=\"color: #f8f8f2;\">()</span> <span data-highlight=\"punctuation.bracket\" style=\"color: #f8f8f2;\">{}</span></span>\n<span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #44475a;\" data-line=\"2\"><span data-highlight=\"keyword\" style=\"color: #ff79c6;\">fn</span> <span data-highlight=\"function.call\" style=\"color: #50fa7b;\">b</span><span data-highlight=\"punctuation.bracket\" style=\"color: #f8f8f2;\">()</span> <span data-highlight=\"punctuation.bracket\" style=\"color: #f8f8f2;\">{}</span></span></code></pre>\n</figure>"},
+  {"```elixir theme=Catppuccin_Latte highlight_lines=1\nfn a() {}\n```",
+   [
+     render: [full_info_string: true],
+     syntax_highlight: [engine: :lumis, opts: [formatter: {:html_multi_themes, [themes: [light: "github_light", dark: "github_dark"]]}]]
+   ],
+   "<pre class=\"lumis\" style=\"color: #4c4f69; background-color: #eff1f5;\"><code class=\"language-elixir\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e7eaf0;\" data-line=\"1\"><span style=\"color: #8839ef;\">fn</span> <span style=\"color: #1e66f5;\">a</span><span style=\"color: #7c7f93;\">()</span> <span style=\"color: #7c7f93;\">{}</span></span></code></pre>"},
   {"```elixir\nfn a() {}\n```",
    [
      syntax_highlight: [
