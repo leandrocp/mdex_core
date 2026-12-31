@@ -101,7 +101,7 @@
        opts: [formatter: {:html_multi_themes, [themes: [light: "github_light", dark: "github_dark"], default_theme: "light-dark()"]}]
      ]
    ],
-   "<pre class=\"lumis lumis-themes github_dark github_light\" style=\"color: light-dark(#1f2328, #e6edf3); background-color: light-dark(#ffffff, #0d1117);\"><code class=\"language-elixir\" translate=\"no\" tabindex=\"0\"><span class=\"l-line\" data-line=\"1\"><span style=\"color: light-dark(#cf222e, #ff7b72);\">fn</span> <span style=\"color: light-dark(#6639ba, #d2a8ff);\">a</span><span style=\"color: light-dark(#1f2328, #e6edf3);\">()</span> <span style=\"color: light-dark(#1f2328, #e6edf3);\">{}</span></span></code></pre>"},
+   "<pre class=\"lumis lumis-themes github_dark github_light\" style=\"color: #1f2328; color: light-dark(#1f2328, #e6edf3); background-color: #ffffff; background-color: light-dark(#ffffff, #0d1117);\"><code class=\"language-elixir\" translate=\"no\" tabindex=\"0\"><span class=\"l-line\" data-line=\"1\"><span style=\"color: #cf222e; color: light-dark(#cf222e, #ff7b72);\">fn</span> <span style=\"color: #6639ba; color: light-dark(#6639ba, #d2a8ff);\">a</span><span style=\"color: #1f2328; color: light-dark(#1f2328, #e6edf3);\">()</span> <span style=\"color: #1f2328; color: light-dark(#1f2328, #e6edf3);\">{}</span></span></code></pre>"},
   {"```elixir\nfn a() {}\n```",
    [
      syntax_highlight: [
@@ -131,7 +131,7 @@
        ]
      ]
    ],
-   "<pre class=\"lumis lumis-themes github_dark github_light\" style=\"color: light-dark(#1f2328, #e6edf3); background-color: light-dark(#ffffff, #0d1117);\"><code class=\"language-elixir\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e7eaf0; background-color: light-dark(#e7eaf0, #3b4252);\" data-line=\"1\"><span style=\"color: light-dark(#cf222e, #ff7b72);\">fn</span> <span style=\"color: light-dark(#6639ba, #d2a8ff);\">a</span><span style=\"color: light-dark(#1f2328, #e6edf3);\">()</span> <span style=\"color: light-dark(#1f2328, #e6edf3);\">{}</span></span></code></pre>"},
+   "<pre class=\"lumis lumis-themes github_dark github_light\" style=\"color: #1f2328; color: light-dark(#1f2328, #e6edf3); background-color: #ffffff; background-color: light-dark(#ffffff, #0d1117);\"><code class=\"language-elixir\" translate=\"no\" tabindex=\"0\" style=\"display: block; width: fit-content; min-width: 100%; overflow-wrap: anywhere;\"><span class=\"l-line\" style=\"display: inline-block; width: 100%; min-height: 1lh; vertical-align: top; background-color: #e7eaf0; background-color: light-dark(#e7eaf0, #3b4252);\" data-line=\"1\"><span style=\"color: #cf222e; color: light-dark(#cf222e, #ff7b72);\">fn</span> <span style=\"color: #6639ba; color: light-dark(#6639ba, #d2a8ff);\">a</span><span style=\"color: #1f2328; color: light-dark(#1f2328, #e6edf3);\">()</span> <span style=\"color: #1f2328; color: light-dark(#1f2328, #e6edf3);\">{}</span></span></code></pre>"},
   {"```elixir\nfn a() {}\n```",
    [
      sanitize: [add_generic_attributes: ["style"], filter_style_properties: ["color"]],
